@@ -1,0 +1,14 @@
+/AGENTS.md
+/WORK_STATE.md
+/dist/
+/evidence/
+/niepotrzebne/
+/test-env/
+/tools/guest/
+__pycache__/
+*.py[cod]
+*.nvda-addon
+*.log
+*.tmp
+*.vdi
+*.vbox

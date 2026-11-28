@@ -1,0 +1,117 @@
+"""Register the LibreOffice app module on top of NVDA's built-in support."""
+
+import addonHandler
+import api
+import appModuleHandler
+import config
+import core
+import globalPluginHandler
+import globalVars
+import inputCore
+import queueHandler
+import ui
+from appModules.soffice import SymphonyDocument
+from keyboardHandler import KeyboardInputGesture
+from logHandler import log
+
+from .menu import ToolsMenu
+from .updater import Updater
+
+
+class GlobalPlugin(globalPluginHandler.GlobalPlugin):
+    executables = ("soffice", "soffice.bin")
+
+    def __init__(self):
+        super().__init__()
+        self._format_request = None
+        with appModuleHandler._getAppModuleLock:
+            for executable in self.executables:
+                appModuleHandler.registerExecutableWithAppModule(executable, "libreofficeEnchanced")
+            for module in tuple(appModuleHandler.runningTable.values()):
+                if type(module).__module__ == "appModules.soffice":
+                    # NVDA may have resolved an open LibreOffice process during startup.
+                    # Keep its identity, since accessibility objects hold references to it.
+                    from appModules.libreofficeEnchanced import AppModule
+
+                    AppModule._initialize_office_access(module)
+                    module.__class__ = AppModule
+                    # Scripts are bound per instance by NVDA's usual constructor.
+                    module.bindGestures({
+                        gesture: name.removeprefix("script_")
+                        for name, method in vars(AppModule).items()
+                        if name.startswith("script_")
+                        for gesture in method.gestures
+                    })
+
+        inputCore.decide_executeGesture.register(self._observe_formatting)
+        self._updater = self._tools_menu = None
+        if not globalVars.appArgs.secure and not config.isAppX:
+            addon = addonHandler.getCodeAddon()
+            self._updater = Updater(addon)
+            self._tools_menu = ToolsMenu(addon, self._updater)
+            self._updater.start()
+
+    def _observe_formatting(self, gesture):
+        if not isinstance(gesture, KeyboardInputGesture) or gesture.isModifier:
+            return True
+        # A subsequent key can move the caret before LibreOffice exposes the new state.
+        self._format_request = None
+        if "control" not in gesture.modifierNames or inputCore.manager.isInputHelpActive:
+            return True
+
+        from appModules.libreofficeEnchanced import AppModule
+        from appModules.libreofficeEnchanced.writerFormatting import FORMAT_PROPERTIES, writer_format_key
+
+        key = writer_format_key(gesture)
+        if key not in FORMAT_PROPERTIES:
+            return True
+        focus = api.getFocusObject()
+        module = focus.appModule
+        if not isinstance(module, AppModule) or not module.editing_writer(focus.windowHandle):
+            return True
+        bound = gesture.script
+        if bound is not None and getattr(bound, "__func__", None) is not SymphonyDocument.script_changeTextFormatting:
+            return True
+
+        # Observe the shortcut while NVDA and Writer keep their ordinary key handling.
+        request = object()
+        self._format_request = request
+        queueHandler.queueFunction(
+            queueHandler.eventQueue, core.callLater, 120,
+            self._read_formatting, request, module, focus.windowHandle, key,
+        )
+        return True
+
+    def _read_formatting(self, request, module, window, key):
+        if self._format_request is not request or not module.editing_writer(window):
+            return
+        from appModules.libreofficeEnchanced.writerFormatting import read_writer_formatting
+
+        def is_current():
+            return self._format_request is request
+
+        module.office_background.submit(
+            lambda office: read_writer_formatting(office, key, is_current),
+            is_current,
+            lambda message: self._report_formatting(request, module, window, message),
+        )
+
+    def _report_formatting(self, request, module, window, message):
+        if self._format_request is request:
+            self._format_request = None
+            if message and module.editing_writer(window):
+                ui.message(message)
+
+    def terminate(self):
+        if self._updater is not None:
+            self._updater.close()
+        if self._tools_menu is not None:
+            try:
+                self._tools_menu.close()
+            except RuntimeError:
+                log.debugWarning("Could not detach the libreoffice enchanced menu", exc_info=True)
+        inputCore.decide_executeGesture.unregister(self._observe_formatting)
+        self._format_request = None
+        for executable in self.executables:
+            appModuleHandler.unregisterExecutable(executable)
+        super().terminate()

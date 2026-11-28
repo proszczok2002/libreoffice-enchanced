@@ -1,0 +1,71 @@
+# libreoffice enchanced
+
+[English documentation](README.en.md) · [Pobierz najnowsze wydanie](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest) · [Zmiany](CHANGELOG.md)
+
+Dodatek NVDA do czytania i edycji w LibreOffice dla Windows. W Writerze zapewnia tryb przeglądania z nawigacją jak po stronie internetowej, zwykły tryb fokusu do pisania, odczyt formatowania i czytanie od kursora do końca dokumentu. Obsługuje także Calc, Impress, Draw, Base i Math.
+
+## Instalacja
+
+Wymaga NVDA 2026.3. Dodatek obsługuje LibreOffice instalowane przez MSI oraz wydania PortableApps z działającą obsługą UNO dołączoną do LibreOffice.
+
+1. Pobierz plik `libreoffice-enchanced-1.0.nvda-addon` z [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
+2. W NVDA otwórz **Narzędzia → Sklep z dodatkami → Zainstaluj z pliku** i wskaż paczkę. Możesz też otworzyć pobrany plik w systemie Windows.
+3. Uruchom ponownie NVDA, gdy zaproponuje to instalator. Wersja 1.0 aktualizuje wcześniej zainstalowane `libreoffice enchanced`, w tym 0.1.7.
+
+Dodatek wybiera polski, gdy język wyświetlania Windows jest polski. Przy każdym innym języku Windows używa angielskiego. Standardowe komunikaty NVDA i przyciski systemowe używają ustawień NVDA lub Windows.
+
+## Writer
+
+| Polecenie | Działanie |
+| --- | --- |
+| `NVDA+Spacja` | Przełącza tryb fokusu i przeglądania. Po powrocie do fokusu kursor edycji przechodzi do czytanego miejsca. |
+| `H` i `1`–`6` | W przeglądaniu skaczą do nagłówka lub do nagłówka wskazanego poziomu. `Shift` odwraca kierunek. |
+| `K` lub `Tab`, potem `Enter` | Przechodzi do łącza i je aktywuje. Obsługuje łącza do spisu treści i z powrotem do rozdziałów. |
+| `T`, potem `Ctrl+Alt+strzałki` | Przechodzi do tabeli i po jej komórkach, w tym scalonych. NVDA odczytuje tekst, pozycję i dostępne nagłówki. |
+| `NVDA+F7` | Otwiera listę łączy, nagłówków, tabel i komentarzy. |
+| `NVDA+F5` | Odświeża przeglądaną treść po zmianach dokumentu. |
+| `NVDA+Strzałka w dół` w układzie desktop, `NVDA+A` w układzie laptop | Czyta od bieżącej pozycji do końca. W fokusie kursor edycji podąża za odczytem. |
+| `NVDA+F` | Odczytuje formatowanie przy kursorze przeglądu. |
+
+Użyj klawisza NVDA skonfigurowanego w czytniku, na przykład zwykłego `Insert` lub `Insert` z klawiatury numerycznej przy wyłączonym Num Lock. W fokusie strzałki czytają bieżący tekst oraz poziomy nagłówków. Ustawienia formatowania dokumentu w NVDA sterują odczytem atrybutów. Włączone zgłaszanie numerów stron podaje numer przy zmianie strony.
+
+Writer wykonuje zwykłe skróty edycji. Dodatek odczytuje wynik `Ctrl+E`, `Ctrl+L`, `Ctrl+R` i `Ctrl+J` dla wyrównania, `Ctrl+B`, `Ctrl+I`, `Ctrl+U` i `Ctrl+D` dla formatowania znaków, `Ctrl+Shift+P` i `Ctrl+Shift+B` dla indeksów oraz `Ctrl+0`–`Ctrl+5` dla stylów akapitów. Odczytuje też nowy rozmiar czcionki po jej zmianie obsługiwanym skrótem. Przy następnym naciśnięciu klawisza rezygnuje ze spóźnionego komunikatu.
+
+## Pozostałe aplikacje
+
+| Aplikacja | Funkcje |
+| --- | --- |
+| Calc | `NVDA+Spacja` włącza lub wyłącza czytanie komórek. Użyj strzałek albo `Ctrl+Alt+strzałki`. `NVDA+F7` otwiera listę arkuszy, wykresów, formuł, notatek i pól. `NVDA+Alt+C` czyta notatkę, powtórzenie otwiera jej tekst. `NVDA+Shift+C` i `NVDA+Shift+R` ustawiają na bieżącą sesję kolumnę i wiersz nagłówków. Powtórzenie usuwa wybrany nagłówek. |
+| Impress i Draw | `NVDA+Spacja` otwiera treść slajdów lub stron, `Escape` wraca do dokumentu. `NVDA+F7` pokazuje slajdy, strony i obiekty w odpowiednim kontekście. W pokazie Impress strzałki zmieniają slajd, a `Ctrl+Shift+S` przełącza treść i notatki prelegenta. |
+| Base | W widoku danych tabeli `NVDA+Spacja` przełącza czytanie siatki, `Ctrl+Alt+strzałki` przechodzą po komórkach, a `NVDA+F7` otwiera bieżący wiersz do odczytu. |
+| Math | `NVDA+Spacja` lub `NVDA+F7` otwiera tekst źródłowy bieżącej formuły. |
+
+## Aktualizacje, strona i wsparcie
+
+Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
+
+- W **Aktualizacje** są **Sprawdź teraz…**, **Ustawienia aktualizacji…** oraz zmiany w najnowszym wydaniu. Domyślnie dodatek sprawdza około 10 sekund po starcie NVDA i co 60 minut. Pole startu działa osobno, a odstęp `0` wyłącza sprawdzanie okresowe. Ręczne sprawdzanie jest dostępne cały czas.
+- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
+- **Strona dodatku** prowadzi do tego repozytorium. Ten sam adres jest zapisany w metadanych używanych przez opcję **Otwórz stronę dodatku** w Sklepie NVDA. **Instrukcja** otwiera pomoc dołączoną do paczki.
+- W **Wsparcie i kontakt** są PayPal, Revolut, strona autora i zgłoszenia w repozytorium. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Strona Proszczoka](https://proszczok.pl/) · [Zgłoś problem](https://github.com/proszczok2002/libreoffice-enchanced/issues)
+
+## Jak to działa
+
+- Moduł aplikacji rozszerza obsługę LibreOffice wbudowaną w NVDA. Do zwykłej edycji pozostawia obsługę IAccessible2 i rzeczywisty kursor Writera. Tryb przeglądania buduje zakresy tekstu z modelu UNO, dostarcza NVDA strukturę dokumentu i mapuje czytane miejsce na kursor edycji. [Przewodnik dla deweloperów NVDA](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [Kod modułu LibreOffice w NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
+- UNO dostarcza strukturę tekstu, numerację, style, tabele, hiperłącza i model pozostałych programów pakietu. Zarejestrowana pojedyncza kopia LibreOffice może użyć COM. W wydaniu przenośnym lub z osobnym profilem dodatek używa Pythona z danego LibreOffice i lokalnego potoku Windows dostępnego dla bieżącego użytkownika. Proces powiązany z oknem określa, do której kopii LibreOffice się połączyć. Pierwszy pełny odczyt w portable może poczekać kilka sekund na przygotowanie połączenia. [LibreOffice SDK](https://api.libreoffice.org/) · [Model dokumentu](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [Kursor widoku](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [Kod interfejsu UNO w LibreOffice](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [Rejestracja UNO w COM](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
+- Aktualizator sprawdza publiczne `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest`. Używa wyłącznie stabilnych wydań, porównuje wersje numerycznie i przyjmuje paczkę tego wydania z SHA-256 podaną w metadanych zasobu GitHuba. Po pobraniu sprawdza też identyfikator i wersję w manifeście. Wbudowany instalator NVDA sprawdza zgodność z API NVDA. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Zasoby wydania](https://docs.github.com/en/rest/releases/assets)
+- Dokumenty i formatowanie dodatku są odczytywane lokalnie. Zapytania aktualizatora pobierają metadane i plik wydania po HTTPS. Ustawienia aktualizacji są zapisywane w profilu NVDA. Odnośniki wsparcia otwierają wybraną stronę w domyślnej przeglądarce.
+
+## Budowanie i rozwój
+
+```powershell
+python -X utf8 -B tools/build.py
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.0.nvda-addon
+python -X utf8 -B -m unittest discover -s tests
+```
+
+Skrypt budowania używa biblioteki standardowej Pythona. Tworzy paczkę, sumę SHA-256 i katalog językowy z `translations/pl.json`. `addon/appModules/libreofficeEnchanced` zawiera integrację NVDA z LibreOffice, a `addon/globalPlugins/libreofficeEnchanced` menu i aktualizator. `tools/make_fixtures.py` tworzy przykładowe dokumenty do testów.
+
+Do następnego stabilnego wydania zwiększ numer w `addon/manifest.ini`, zbuduj paczkę i opublikuj tag `v<wersja>` z plikiem `libreoffice-enchanced-<wersja>.nvda-addon`. Dodaj sumę SHA-256 dla pobierania ręcznego. Oznacz wydanie jako najnowsze po sprawdzeniu zasobu i SHA-256 zwracanej przez GitHub.
+
+Kod źródłowy i paczka są na licencji GNU GPL 2.0 lub nowszej (`GPL-2.0-or-later`). [Pełny tekst licencji](LICENSE)

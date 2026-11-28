@@ -1,0 +1,4 @@
+# Preserve package input bytes in a clean checkout for reproducible builds.
+addon/** -text
+translations/** -text
+LICENSE -text

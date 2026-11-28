@@ -1,0 +1,71 @@
+# libreoffice enchanced
+
+[Polska dokumentacja](README.md) · [Download the latest release](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest) · [Release notes](CHANGELOG.md)
+
+An NVDA add-on for reading and editing in LibreOffice on Windows. Writer gains web-style browse mode, focus mode for editing, formatting announcements and continuous reading from the caret. The add-on also supports Calc, Impress, Draw, Base and Math.
+
+## Installation
+
+NVDA 2026.3 is required. The add-on supports MSI installations of LibreOffice and PortableApps distributions with working bundled UNO support.
+
+1. Download `libreoffice-enchanced-1.0.nvda-addon` from [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
+2. In NVDA, open **Tools → Add-on Store → Install from file** and select the package. You can also open the downloaded file in Windows.
+3. Restart NVDA when prompted. Version 1.0 upgrades earlier installations of `libreoffice enchanced`, including 0.1.7.
+
+The add-on uses Polish when the Windows display language is Polish and English for other Windows display languages. Standard NVDA announcements and system buttons use the language settings of NVDA or Windows.
+
+## Writer
+
+| Command | Action |
+| --- | --- |
+| `NVDA+Space` | Switches between focus and browse modes. Returning to focus moves the edit caret to the reading position. |
+| `H` and `1`–`6` | In browse mode, jump to a heading or to a specified heading level. Add `Shift` to go backwards. |
+| `K` or `Tab`, then `Enter` | Finds and activates a link, including links to the table of contents and from the contents to sections. |
+| `T`, then `Ctrl+Alt+Arrow keys` | Finds a table and moves between cells, including merged cells. NVDA reports text, cell position and available headers. |
+| `NVDA+F7` | Opens the list of links, headings, tables and comments. |
+| `NVDA+F5` | Refreshes browse mode after editing the document. |
+| `NVDA+Down Arrow` with desktop layout, `NVDA+A` with laptop layout | Reads from the current position to the end. In focus mode, the edit caret follows the reading position. |
+| `NVDA+F` | Reports formatting at the review cursor. |
+
+Use the NVDA modifier configured in NVDA, such as regular `Insert` or numpad `Insert` with Num Lock off. In focus mode, arrows read the current text and heading levels. NVDA's document formatting settings control formatting announcements. When page reporting is enabled, the page number is spoken as it changes.
+
+Writer handles the usual editing gestures. The add-on reports the result of `Ctrl+E`, `Ctrl+L`, `Ctrl+R` and `Ctrl+J` for alignment, `Ctrl+B`, `Ctrl+I`, `Ctrl+U` and `Ctrl+D` for character formatting, `Ctrl+Shift+P` and `Ctrl+Shift+B` for superscript and subscript, and `Ctrl+0`–`Ctrl+5` for paragraph styles. It also reads the new font size after a supported font-size gesture. A subsequent key press suppresses an outdated announcement.
+
+## Other applications
+
+| Application | Features |
+| --- | --- |
+| Calc | `NVDA+Space` enters or leaves cell review. Use arrows or `Ctrl+Alt+Arrow keys`. `NVDA+F7` lists sheets, charts, formulas, notes and form fields. `NVDA+Alt+C` reads a cell note. Press twice to open its text. `NVDA+Shift+C` and `NVDA+Shift+R` set column and row headers for the session. Press twice to clear the corresponding header. |
+| Impress and Draw | `NVDA+Space` opens slide or page contents for reading, and `Escape` returns to the document. `NVDA+F7` opens an elements list for slides, pages and objects where applicable. During an Impress slide show, arrow keys move between slides and `Ctrl+Shift+S` switches between content and speaker notes. |
+| Base | In a table data view, `NVDA+Space` toggles grid review, `Ctrl+Alt+Arrow keys` move through cells and `NVDA+F7` opens the current row for reading. |
+| Math | `NVDA+Space` or `NVDA+F7` opens the source of the current formula as text. |
+
+## Updates, website and support
+
+Press `NVDA+N` and open **Tools → libreoffice enchanced**.
+
+- **Updates** offers **Check now…**, **Update settings…** and the latest release notes. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available.
+- When a new version is available, NVDA reports the version and asks before downloading and installing. After confirmation, the add-on downloads the package, checks its size and SHA-256, and hands it to NVDA. NVDA offers to restart after staging the update.
+- **Add-on website** opens this repository. The same URL is in the metadata used by **Open add-on website** in the NVDA Add-on Store. **User guide** opens the bundled help.
+- **Support and contact** offers PayPal, Revolut, the author website and the repository issue tracker. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Proszczok's website](https://proszczok.pl/) · [Report an issue](https://github.com/proszczok2002/libreoffice-enchanced/issues)
+
+## How it works
+
+- The application module extends NVDA's built-in LibreOffice support. Native IAccessible2 objects and Writer's physical caret handle normal editing. Browse mode builds text ranges from the UNO document model, exposes document structure to NVDA and maps the reading position back to the edit caret. [NVDA Developer Guide](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [LibreOffice module in NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
+- UNO supplies document structure, numbering, styles, tables, hyperlinks and the models of the other LibreOffice applications. A single registered LibreOffice instance can use COM. For portable builds or separate profiles, the add-on uses the corresponding LibreOffice Python and a local Windows pipe for the current user. The process owning the active window determines which LibreOffice instance receives the request. The first full read in PortableApps may take a few seconds to establish the connection. [LibreOffice SDK](https://api.libreoffice.org/) · [Document model](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [View cursor](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [LibreOffice UNO interface source](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [UNO COM registration](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
+- The updater requests the public `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest` endpoint. It uses stable releases, compares versions numerically and checks the package against the SHA-256 in GitHub's release asset metadata. It also verifies the add-on ID and release version in the manifest. NVDA's installer checks NVDA API compatibility. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Release assets](https://docs.github.com/en/rest/releases/assets)
+- Document contents and formatting are read locally. The updater makes HTTPS requests for release metadata and the package. Update settings are stored in the NVDA configuration directory. Support links open the selected page in the default browser.
+
+## Building and development
+
+```powershell
+python -X utf8 -B tools/build.py
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.0.nvda-addon
+python -X utf8 -B -m unittest discover -s tests
+```
+
+The build uses the Python standard library. It creates the package, SHA-256 file and language catalog from `translations/pl.json`. `addon/appModules/libreofficeEnchanced` contains the NVDA integration with LibreOffice. `addon/globalPlugins/libreofficeEnchanced` contains the menu and updater. `tools/make_fixtures.py` creates sample documents for testing.
+
+For the next stable release, bump the version in `addon/manifest.ini`, build the package and publish tag `v<version>` with the exact asset `libreoffice-enchanced-<version>.nvda-addon`. Attach the SHA-256 file for manual downloads. Mark the release as latest after checking the asset and GitHub's SHA-256 metadata.
+
+The source code and package are licensed under GNU GPL version 2 or later (`GPL-2.0-or-later`). [Full license text](LICENSE)
