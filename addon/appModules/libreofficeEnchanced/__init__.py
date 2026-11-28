@@ -16,8 +16,8 @@ from .calc import CalcAccess
 from .draw import SlideSpeech, page_elements, read_pages, slide_show
 from .grid import GridAccess
 from .localization import translate as _
-from .office import OFFICE_ERRORS, OfficeBackgroundReads, OfficeConnection, property_value
-from .writerModel import WriterBrowseMode, WriterEditingText
+from .office import OFFICE_ERRORS, OfficeConnection, OfficeWorker, property_value
+from .writerModel import WriterBrowseMode, WriterEditingText, WriterOfficeConnection
 
 
 CATEGORY = "libreoffice enchanced"
@@ -50,7 +50,7 @@ class AppModule(SofficeAppModule):
 
     def _initialize_office_access(self):
         self.office = OfficeConnection(self.processID)
-        self.office_background = OfficeBackgroundReads(self.processID)
+        self.office_background = OfficeWorker(self.processID, WriterOfficeConnection)
         self._slide_probe = None
         self.calc = CalcAccess()
         self.base = GridAccess(self.office)

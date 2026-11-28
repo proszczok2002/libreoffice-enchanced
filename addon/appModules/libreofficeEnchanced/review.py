@@ -25,7 +25,6 @@ class Block:
     start: int
     end: int
     text: str
-    anchor: object
     controls: tuple
     links: list = field(default_factory=list)
 
@@ -39,10 +38,10 @@ class Story:
         self.length = 0
         self.text = ""
 
-    def add(self, text, anchor=None, controls=()):
+    def add(self, text, controls=()):
         start = self.length
         self.length += len(text) + 1
-        block = Block(start, self.length - 1, text, anchor, controls)
+        block = Block(start, self.length - 1, text, controls)
         self.starts.append(start)
         self.blocks.append(block)
         return block

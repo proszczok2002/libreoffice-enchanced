@@ -1,6 +1,22 @@
-# libreoffice enchanced 1.0
+# Zmiany / Changelog
 
-## Polski
+## 1.0.1
+
+### Polski
+
+- Writer przygotowuje dokument do przeglądania, odświeżania i polecenia „Czytaj wszystko” w tle. Dzięki temu długi odczyt przez UNO nie blokuje głównego wątku NVDA.
+- Przejścia kursora związane z odczytem, powrotem do fokusu i otwieraniem odnośników również są wykonywane w tle.
+- Gdy przygotowanie trwa dłużej, NVDA mówi „Przygotowywanie dokumentu Writera”.
+
+### English
+
+- Writer prepares the document for browse mode, a refresh or Say All in the background. Long UNO scans leave NVDA’s main thread available.
+- UNO caret operations for reading, returning to focus mode and opening links also run in the background.
+- NVDA says “Preparing the Writer document” when preparation takes longer.
+
+## 1.0
+
+### Polski
 
 - Publiczny kod źródłowy i instrukcja po polsku i angielsku.
 - Aktualizator pobiera najnowsze stabilne wydanie z GitHub Releases. Pyta o zgodę, sprawdza SHA-256 i przekazuje instalację do NVDA.
@@ -9,7 +25,7 @@
 
 Pobierz plik `libreoffice-enchanced-1.0.nvda-addon`, zainstaluj go przez Sklep z dodatkami NVDA i uruchom ponownie NVDA. Wymaga NVDA 2026.3.
 
-## English
+### English
 
 - Public source code and documentation in English and Polish.
 - The updater downloads the latest stable release from GitHub Releases. It asks for confirmation, verifies SHA-256 and hands installation to NVDA.

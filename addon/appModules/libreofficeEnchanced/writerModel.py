@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 import re
+from threading import Event
 from urllib.parse import unquote
 
 import api
@@ -10,20 +11,24 @@ import browseMode
 import config
 import controlTypes
 import core
+import inputCore
+import queueHandler
 import speech
 import textInfos
 import ui
 import wx
 from appModules.soffice import SymphonyDocument, SymphonyDocumentTextInfo, SymphonyText
 from IAccessibleHandler import IA2
+from keyboardHandler import KeyboardInputGesture
 from logHandler import log
 from speech import sayAll
+from speech.extensions import pre_speechCanceled
 from speech.speech import getPropertiesSpeech
 from textInfos.offsets import Offsets
 from scriptHandler import script
 
 from .localization import translate as _
-from .office import OFFICE_ERRORS, enumerate_uno, property_value
+from .office import OFFICE_ERRORS, OfficeConnection, enumerate_uno, property_value
 from .review import Story, StoryBrowseMode, StoryTextInfo
 
 
@@ -62,38 +67,46 @@ class WriterElementsList(browseMode.ElementsListDialog):
         self.Layout()
 
 
-class WriterStory(Story):
-    def __init__(self, document):
-        super().__init__()
+class WriterDocument:
+    """Build a local review story while keeping all UNO ranges on the worker."""
+
+    def __init__(self, document, is_current):
         self.document = document
+        self.story = Story()
+        self.anchors = {}
         self.last_list_id = None
-        self.read_text(document.model.getText())
-        self.finish()
+        self.read_text(document.model.getText(), is_current)
+        self.story.finish()
 
-    def read_text(self, text, fields=()):
+    def read_text(self, text, is_current, fields=()):
         for element in enumerate_uno(text.createEnumeration()):
+            if not is_current():
+                return
             if element.supportsService("com.sun.star.text.Paragraph"):
-                self.add_paragraph(element, fields)
+                self.add_paragraph(element, fields, is_current)
             elif element.supportsService("com.sun.star.text.TextTable"):
-                self.add_table(element, fields)
+                self.add_table(element, fields, is_current)
 
-    def add_paragraph(self, paragraph, fields):
+    def add_paragraph(self, paragraph, fields, is_current):
         level = int(property_value(paragraph, "OutlineLevel", 0) or 0)
         list_id = (property_value(paragraph, "ListId", "") or "") if not level else ""
         if level:
             fields = fields + (control(Role.HEADING, level=level),)
         if list_id:
             fields = fields + (control(Role.LIST, level=1), control(Role.LISTITEM))
-        block = self.add(paragraph.getString(), paragraph, fields)
+        block = self.story.add(paragraph.getString(), fields)
+        self.anchors[block.start] = paragraph
         if level:
-            self.element("heading", block, level=level)
+            self.story.element("heading", block, level=level)
         if list_id:
             if list_id != self.last_list_id:
-                self.element("list", block)
-            self.element("listItem", block)
+                self.story.element("list", block)
+            self.story.element("listItem", block)
         self.last_list_id = list_id
         offset = 0
         for portion in enumerate_uno(paragraph.createEnumeration()):
+            if not is_current():
+                return
             portion_type = property_value(portion, "TextPortionType", "")
             value = portion.getString()
             size = len(value)
@@ -104,16 +117,16 @@ class WriterStory(Story):
                     prior.end += size
                     prior.label += value
                 else:
-                    self.element("link", block, label=value, target=target, start=offset, end=offset + size)
+                    self.story.element("link", block, label=value, target=target, start=offset, end=offset + size)
             elif portion_type == "Annotation":
                 note = property_value(portion, "TextField")
                 comment = property_value(note, "Content", "") if note else ""
                 if comment:
-                    self.element("annotation", block, label=comment, start=offset, end=offset)
+                    self.story.element("annotation", block, label=comment, start=offset, end=offset)
             offset += size
         return block
 
-    def add_table(self, table, outer_fields):
+    def add_table(self, table, outer_fields, is_current):
         rows = table.getRows()
         height = rows.getCount()
         named_cells = defaultdict(list)
@@ -134,8 +147,8 @@ class WriterStory(Story):
         columns_at = {position: column for column, position in enumerate(positions, 2)}
         width = len(positions) + 1
         width = max(width, max((col for cells in named_cells.values() for col, _ in cells), default=1))
-        table_id = len(self.tables) + 1
-        self.tables[table_id] = cells = {}
+        table_id = len(self.story.tables) + 1
+        self.story.tables[table_id] = cells = {}
         table_field = control(Role.TABLE, **{"table-id": table_id, "table-rowcount": height, "table-columncount": width})
         first = None
         headers = {}
@@ -146,6 +159,8 @@ class WriterStory(Story):
             boundaries = [1, *(columns_at[s.Position] for s in separators if s.IsVisible), width + 1]
             use_boundaries = len(boundaries) == len(row_cells) + 1
             for index, (named_column, name) in enumerate(row_cells):
+                if not is_current():
+                    return
                 cell = table.getCellByName(name)
                 row_span = int(property_value(cell, "RowSpan", 1) or 1)
                 if row_span < 1:
@@ -164,41 +179,48 @@ class WriterStory(Story):
                     },
                 )
                 fields = outer_fields + (table_field, cell_field)
-                start_index = len(self.blocks)
-                self.read_text(cell.getText(), fields)
-                if len(self.blocks) == start_index:
-                    self.add("", cell.getStart(), fields)
-                first_block = self.blocks[start_index]
+                start_index = len(self.story.blocks)
+                self.read_text(cell.getText(), is_current, fields)
+                if len(self.story.blocks) == start_index:
+                    block = self.story.add("", fields)
+                    self.anchors[block.start] = cell.getStart()
+                first_block = self.story.blocks[start_index]
                 if first is None:
                     first = first_block
                 for r in range(row, row + row_span):
                     for c in range(column, column + col_span):
-                        cells[r, c] = (first_block.start, self.blocks[-1].end + 1)
+                        cells[r, c] = (first_block.start, self.story.blocks[-1].end + 1)
                         if row <= header_rows:
                             headers[c] = cell.getString()
         if first is not None:
-            self.element("table", first, label=table.getName())
+            self.story.element("table", first, label=table.getName())
 
-    def move_to(self, offset):
-        block = self.block_at(offset)
-        if block.anchor is None:
-            return
+    def move_to(self, offset, is_current):
+        block = self.story.block_at(offset)
+        anchor = self.anchors.get(block.start)
+        if anchor is None:
+            return False
         prefix = block.text[:max(0, offset - block.start)]
         count = len(prefix.encode("utf-16-le", errors="surrogatepass")) // 2
-        cursor = block.anchor.getText().createTextCursorByRange(block.anchor.getStart())
+        cursor = anchor.getText().createTextCursorByRange(anchor.getStart())
         while count:
             length = min(count, 32767)
             if not cursor.goRight(length, False):
                 break
             count -= length
+        if not is_current():
+            return False
         self.document.controller.getViewCursor().gotoRange(cursor, False)
+        return True
 
-    def offset_of_range(self, position):
+    def offset_of_range(self, position, is_current):
         start = position.getStart()
-        for block in self.blocks:
-            if block.anchor is None:
+        for block in self.story.blocks:
+            if not is_current():
+                return None
+            anchor = self.anchors.get(block.start)
+            if anchor is None:
                 continue
-            anchor = block.anchor
             try:
                 text = anchor.getText()
                 if text.compareRegionStarts(anchor.getStart(), start) < 0:
@@ -212,8 +234,49 @@ class WriterStory(Story):
                 continue
         return None
 
-    def view_offset(self):
-        return self.offset_of_range(self.document.controller.getViewCursor())
+    def view_offset(self, is_current):
+        return self.offset_of_range(self.document.controller.getViewCursor(), is_current)
+
+    def prepare_link(self, link, is_current):
+        base, marker, name = link.target.partition("#")
+        internal = bool(marker and (not base or base == self.document.model.getURL()))
+        if internal:
+            bookmarks = self.document.model.getBookmarks()
+            name = unquote(name)
+            if bookmarks.hasByName(name):
+                anchor = bookmarks.getByName(name).getAnchor()
+                if is_current():
+                    self.document.controller.getViewCursor().gotoRange(anchor.getStart(), False)
+                return False, self.offset_of_range(anchor, is_current)
+        if not self.move_to(link.start, is_current):
+            raise LookupError("The Writer hyperlink position is no longer available")
+        return True, internal
+
+
+class WriterOfficeConnection(OfficeConnection):
+    def __init__(self, process_id):
+        super().__init__(process_id)
+        self.writer_documents = {}
+
+    def close(self):
+        self.writer_documents.clear()
+        super().close()
+
+    def read_writer(self, token, locate_caret, is_current):
+        document = self.current()
+        if document.kind != "writer":
+            raise LookupError("The focused document is not Writer")
+        writer = WriterDocument(document, is_current)
+        if not is_current():
+            return None
+        offset = writer.view_offset(is_current) if locate_caret else None
+        if not is_current():
+            return None
+        self.writer_documents[token] = writer
+        return writer.story, offset
+
+    def discard_writer(self, token):
+        self.writer_documents.pop(token, None)
 
 
 class WriterEditingText(SymphonyText):
@@ -261,11 +324,8 @@ class WriterEditingText(SymphonyText):
 class WriterReadingTextInfo(StoryTextInfo):
     def _setCaretOffset(self, offset):
         document = self.obj
-        if document.passThrough and api.getFocusObject().treeInterceptor is document:
-            try:
-                document.story.move_to(offset)
-            except OFFICE_ERRORS:
-                log.debugWarning("Could not update the Writer caret during continuous reading", exc_info=True)
+        if document.passThrough and document._has_focus():
+            document._move_in_writer(lambda writer, current: writer.move_to(offset, current))
 
 
 def next_writer_reading_chunk(previous):
@@ -282,72 +342,180 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
     def __init__(self, obj):
         super().__init__(obj)
         self._passThrough = True
-
-    def _connection(self):
-        return self.rootNVDAObject.appModule.office
+        self._worker = obj.appModule.office_background
+        self._snapshot = None
+        self._load_request = None
+        self._move_request = None
+        pre_speechCanceled.register(self._speech_canceled)
+        inputCore.decide_executeGesture.register(self._check_pending_browse)
 
     def __contains__(self, obj):
         return obj.windowHandle == self.rootNVDAObject.windowHandle and super().__contains__(obj)
 
     def _get_currentFocusableNVDAObject(self):
         # gotoRange moves the edit caret before IA2 publishes its new focus object.
-        # In that interval the previous paragraph can no longer answer a caret query.
         focus = api.getFocusObject()
         return focus if focus.windowHandle == self.rootNVDAObject.windowHandle else self.rootNVDAObject
 
+    def _has_focus(self):
+        focus = api.getFocusObject()
+        return focus is not None and focus.treeInterceptor is self
+
+    def _release_snapshot(self, snapshot):
+        if snapshot is not None:
+            self._worker.submit(lambda office: office.discard_writer(snapshot), lambda: True)
+
+    def _cancel_loading(self):
+        if self._load_request is not None:
+            token = self._load_request[1]
+            token.set()
+            self._load_request = None
+            self._release_snapshot(token)
+
+    def _check_pending_browse(self, gesture):
+        request = self._load_request
+        if (
+            request is not None
+            and request[0] == "browse"
+            and not request[1].is_set()
+            and isinstance(gesture, KeyboardInputGesture)
+            and not gesture.isModifier
+            and "kb:nvda+space" not in gesture.normalizedIdentifiers
+        ):
+            # The key will run in focus mode. Discard the snapshot it might invalidate.
+            request[1].set()
+            queueHandler.queueFunction(queueHandler.eventQueue, self._cancel_browse, request)
+        return True
+
+    def _cancel_browse(self, request):
+        if self._load_request is request:
+            self._cancel_loading()
+
+    def _speech_canceled(self):
+        if self.passThrough:
+            self._move_request = None
+        if self._load_request is not None and self._load_request[0] == "read":
+            self._cancel_loading()
+
+    def event_treeInterceptor_loseFocus(self):
+        self._cancel_loading()
+        self._move_request = None
+
+    def terminate(self):
+        pre_speechCanceled.unregister(self._speech_canceled)
+        inputCore.decide_executeGesture.unregister(self._check_pending_browse)
+        self.event_treeInterceptor_loseFocus()
+        self._release_snapshot(self._snapshot)
+        self._snapshot = None
+        super().terminate()
+
+    def _load_story(self, purpose, on_ready, on_failure):
+        self._cancel_loading()
+        self._move_request = None
+        token = Event()
+        request = self._load_request = (purpose, token)
+
+        def is_current():
+            return self._load_request is request and not token.is_set()
+
+        def completed(result):
+            if not is_current():
+                return
+            self._load_request = None
+            if not self._has_focus():
+                self._release_snapshot(token)
+                return
+            if result is None or (purpose == "read" and result[1] is None):
+                self._release_snapshot(token)
+                on_failure()
+                return
+            self._release_snapshot(self._snapshot)
+            self._snapshot = token
+            self.story, offset = result
+            on_ready(offset)
+
+        self._worker.submit(
+            lambda office: office.read_writer(token, purpose != "reload", is_current),
+            is_current,
+            completed,
+        )
+
+        def report_progress():
+            if is_current() and self._has_focus():
+                ui.message(_("Preparing the Writer document."))
+
+        core.callLater(350, report_progress)
+
+    def _move_in_writer(self, action, on_done=None):
+        snapshot = self._snapshot
+        if snapshot is None:
+            if on_done is not None:
+                on_done(None)
+            return
+        request = self._move_request = object()
+
+        def is_current():
+            return self._move_request is request and self._snapshot is snapshot
+
+        def completed(result):
+            if is_current() and self._has_focus():
+                on_done(result)
+
+        self._worker.submit(
+            lambda office: action(office.writer_documents[snapshot], is_current),
+            is_current,
+            completed if on_done is not None else None,
+        )
+        return request
+
     def toggle_mode(self):
-        target = not self.passThrough
-        self.passThrough = target
-        if self.passThrough == target:
-            self.disableAutoPassThrough = target
+        if self._load_request is not None and self._load_request[0] == "browse":
+            self._cancel_loading()
             browseMode.reportPassThrough(self, onlyIfChanged=False)
-            log.debug("Writer mode switched to %s", "focus" if target else "browse")
+            return
+        self.passThrough = not self.passThrough
+
+    def _finish_switch(self, state):
+        super()._set_passThrough(state)
+        self.disableAutoPassThrough = state
+        browseMode.reportPassThrough(self, onlyIfChanged=False)
+        log.debug("Writer mode switched to %s", "focus" if state else "browse")
 
     def _set_passThrough(self, state):
         if state == self.passThrough:
             return
         if state:
-            try:
-                self.story.move_to(self.reviewOffsets[0])
-            except OFFICE_ERRORS:
-                log.debugWarning("Could not restore the Writer edit caret", exc_info=True)
-                ui.message(_("Could not move the Writer edit caret to this position."))
-            super()._set_passThrough(state)
+            self._cancel_loading()
+            offset = self.reviewOffsets[0]
+
+            def finish_focus(moved):
+                if not moved:
+                    ui.message(_("Could not move the Writer edit caret to this position."))
+                self._finish_switch(True)
+
+            self._move_in_writer(lambda writer, current: writer.move_to(offset, current), finish_focus)
         else:
-            try:
-                document = self._connection().current()
-                if document.kind != "writer":
-                    raise LookupError("The focused document is not Writer")
-                story = WriterStory(document)
-                offset = story.view_offset() or 0
-            except OFFICE_ERRORS:
-                log.exception("Could not read Writer document through UNO")
-                ui.message(_("Could not enter browse mode in this Writer document."))
-                return
-            self.story = story
-            self.reviewOffsets = (offset, offset)
-            super()._set_passThrough(state)
+            def start_browse(offset):
+                self.reviewOffsets = (offset or 0,) * 2
+                self._finish_switch(False)
+
+            self._load_story("browse", start_browse, lambda: ui.message(
+                _("Could not enter browse mode in this Writer document."),
+            ))
 
     def read_from_edit_caret(self):
-        try:
-            document = self._connection().current()
-            if document.kind != "writer":
-                raise LookupError("The focused document is not Writer")
-            story = WriterStory(document)
-            offset = story.view_offset()
-            if offset is None:
-                raise LookupError("The Writer edit caret is outside the available text")
-        except OFFICE_ERRORS:
-            log.debugWarning("Could not map the Writer edit caret to the document", exc_info=True)
-            sayAll.SayAllHandler.readText(sayAll.CURSOR.CARET, startedFromScript=True)
-            return
-        self.story = story
+        self._load_story(
+            "read",
+            self._start_reading,
+            lambda: sayAll.SayAllHandler.readText(sayAll.CURSOR.CARET, startedFromScript=True),
+        )
+
+    def _start_reading(self, offset):
         caret = WriterReadingTextInfo(self, Offsets(offset, offset))
         try:
             start = next_writer_reading_chunk(caret)
         except StopIteration:
             return
-        # NVDA accepts an explicit range and continuation through its custom reader.
         sayAll.SayAllHandler.readText(
             sayAll.CURSOR.TABLE, start, next_writer_reading_chunk,
             shouldUpdateCaret=True, startedFromScript=True,
@@ -382,25 +550,20 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
         link = next((item for item in block.links if item.start <= offset < item.end), None)
         if link is None:
             return
-        try:
-            document = self.story.document
-            base, marker, name = link.target.partition("#")
-            if marker and (not base or base == document.model.getURL()):
-                bookmarks = document.model.getBookmarks()
-                name = unquote(name)
-                if bookmarks.hasByName(name):
-                    anchor = bookmarks.getByName(name).getAnchor()
-                    document.controller.getViewCursor().gotoRange(anchor.getStart(), False)
-                    self._reportDestination()
-                    return
-            self.story.move_to(link.start)
-            core.callLater(70, self._activateNativeLink, bool(marker and (not base or base == document.model.getURL())))
-        except OFFICE_ERRORS:
-            log.debugWarning("Could not activate the Writer hyperlink", exc_info=True)
-            ui.message(_("Could not activate the link."))
+        def prepared(result):
+            if result is None:
+                ui.message(_("Could not activate the link."))
+                return
+            activate_native, position = result
+            if activate_native:
+                core.callLater(70, self._activateNativeLink, position, request)
+            else:
+                self._report_destination(position)
 
-    def _activateNativeLink(self, internal):
-        if self.passThrough or api.getFocusObject().treeInterceptor is not self:
+        request = self._move_in_writer(lambda writer, current: writer.prepare_link(link, current), prepared)
+
+    def _activateNativeLink(self, internal, request):
+        if self.passThrough or self._move_request is not request or not self._has_focus():
             return
         try:
             native = SymphonyDocumentTextInfo(self, textInfos.POSITION_CARET)
@@ -411,23 +574,22 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
                 raise LookupError("The Writer edit caret is outside the link")
             hyperlink.hyperlink(index).doAction(0)
             if internal:
-                core.callLater(100, self._reportDestination)
+                core.callLater(100, self._read_destination, request)
         except OFFICE_ERRORS:
             log.debugWarning("Could not activate the native Writer hyperlink", exc_info=True)
             ui.message(_("Could not activate the link."))
 
-    def _reportDestination(self):
-        if self.passThrough or api.getFocusObject().treeInterceptor is not self:
-            return
-        offset = self.story.view_offset()
-        if offset is None:
+    def _read_destination(self, request):
+        if not self.passThrough and self._move_request is request and self._has_focus():
+            self._move_in_writer(lambda writer, current: writer.view_offset(current), self._report_destination)
+
+    def _report_destination(self, offset):
+        if offset is None or self.passThrough:
             return
         self.selection = self.range(offset, offset)
         info = self.range(offset, offset)
         info.expand(textInfos.UNIT_LINE)
         speech.speakTextInfo(info, reason=controlTypes.OutputReason.CARET)
-
-
 
     @script(description=_("Move to the next link"), gesture="kb:tab")
     def script_tab(self, gesture):
@@ -439,13 +601,9 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
 
     @script(description=_("Reload the LibreOffice document in browse mode"), gesture="kb:NVDA+f5")
     def script_reload(self, gesture):
-        offset = self.reviewOffsets[0]
-        try:
-            self.story = WriterStory(self._connection().current())
-        except OFFICE_ERRORS:
-            ui.message(_("Could not reload the document."))
-            return
-        offset = min(offset, self.story.length - 1)
-        self.selection = self.range(offset, offset)
-        ui.message(_("Document reloaded."))
+        def reloaded(_offset):
+            offset = min(self.reviewOffsets[0], self.story.length - 1)
+            self.selection = self.range(offset, offset)
+            ui.message(_("Document reloaded."))
 
+        self._load_story("reload", reloaded, lambda: ui.message(_("Could not reload the document.")))

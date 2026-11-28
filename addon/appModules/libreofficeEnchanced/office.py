@@ -100,20 +100,21 @@ class OfficeConnection:
         return OfficeDocument(model, model.getCurrentController(), kind)
 
 
-class OfficeBackgroundReads:
-    """Run read-only UNO queries on a thread that owns its COM and UNO objects."""
+class OfficeWorker:
+    """Run UNO operations on a thread that owns its COM and UNO objects."""
 
-    def __init__(self, process_id):
+    def __init__(self, process_id, connection_type=OfficeConnection):
         self._process_id = process_id
+        self._connection_type = connection_type
         self._requests = Queue()
         self._thread = None
         self._closed = False
 
-    def submit(self, action, is_current, completed):
+    def submit(self, action, is_current, completed=None):
         if self._closed:
             return
         if self._thread is None:
-            self._thread = Thread(target=self._run, daemon=True, name="LibreOffice UNO read")
+            self._thread = Thread(target=self._run, daemon=True, name="LibreOffice UNO")
             self._thread.start()
         self._requests.put((action, is_current, completed))
 
@@ -124,7 +125,7 @@ class OfficeBackgroundReads:
 
     def _run(self):
         CoInitialize()
-        office = OfficeConnection(self._process_id)
+        office = self._connection_type(self._process_id)
         try:
             while (request := self._requests.get()) is not None:
                 if self._closed:
@@ -136,8 +137,8 @@ class OfficeBackgroundReads:
                 try:
                     result = action(office)
                 except OFFICE_ERRORS:
-                    log.debugWarning("Could not read LibreOffice state in the background", exc_info=True)
-                if not self._closed and is_current():
+                    log.debugWarning("Could not complete the LibreOffice operation", exc_info=True)
+                if completed is not None and not self._closed and is_current():
                     queueHandler.queueFunction(queueHandler.eventQueue, completed, result)
         finally:
             try:
