@@ -133,6 +133,10 @@ class AppModule(SofficeAppModule):
     def writer_cache_key(self, root):
         return self._writer_cache_key if root is self._prepared_writer else None
 
+    def invalidate_writer_preparation(self):
+        if self._prepared_writer is not None:
+            self._writer_cache_key = object()
+
     def _prepare_writer(self):
         root = self.writer_root
         if root is None or root is self._prepared_writer:

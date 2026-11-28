@@ -90,7 +90,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         def is_current():
             return self._format_request is request
 
-        module.office_background.submit(
+        module.invalidate_writer_preparation()
+        module.writer_worker.submit(
             lambda office: read_writer_formatting(office, key, is_current),
             is_current,
             lambda message: self._report_formatting(request, module, window, message),
