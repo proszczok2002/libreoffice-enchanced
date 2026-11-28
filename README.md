@@ -23,9 +23,11 @@ Dodatek wybiera polski, gdy język wyświetlania Windows jest polski. Przy każd
 | `K` lub `Tab`, potem `Enter` | Przechodzi do łącza i je aktywuje. Obsługuje łącza do spisu treści i z powrotem do rozdziałów. |
 | `T`, potem `Ctrl+Alt+strzałki` | Przechodzi do tabeli i po jej komórkach, w tym scalonych. NVDA odczytuje tekst, pozycję i dostępne nagłówki. |
 | `NVDA+F7` | Otwiera listę łączy, nagłówków, tabel i komentarzy. |
-| `NVDA+F5` | Odświeża przeglądaną treść po zmianach dokumentu. |
+| `NVDA+F5` | Wymusza ponowny odczyt dokumentu w trybie przeglądania. |
 | `NVDA+Strzałka w dół` w układzie desktop, `NVDA+A` w układzie laptop | Czyta od bieżącej pozycji do końca. W fokusie kursor edycji podąża za odczytem. |
 | `NVDA+F` | Odczytuje formatowanie przy kursorze przeglądu. |
+
+Po otwarciu zapisanego dokumentu z lokalnego dysku dodatek zaczyna przygotowywać jego treść w tle, gdy dokument dostaje fokus. Gotowy odczyt jest ponownie używany, dopóki dokument się nie zmieni. Po edycji nowe przeglądanie lub „Czytaj wszystko” odczytuje aktualną treść.
 
 Przy dłuższym odczycie NVDA mówi „Przygotowywanie dokumentu Writera”. Poczekaj na potwierdzenie trybu, odświeżenia lub rozpoczęcie czytania. Jeśli przerwiesz przygotowanie, wydaj polecenie ponownie po powrocie do dokumentu.
 
@@ -54,7 +56,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 ## Jak to działa
 
 - Moduł aplikacji rozszerza obsługę LibreOffice wbudowaną w NVDA. Do zwykłej edycji pozostawia obsługę IAccessible2 i rzeczywisty kursor Writera. Tryb przeglądania buduje zakresy tekstu z modelu UNO, dostarcza NVDA strukturę dokumentu i mapuje czytane miejsce na kursor edycji. [Przewodnik dla deweloperów NVDA](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [Kod modułu LibreOffice w NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
-- Odczyt struktury Writera przez UNO i ruchy kursora wykonywane przez UNO odbywają się w tle. Dzięki temu długi odczyt dokumentu nie zajmuje głównego wątku NVDA.
+- Odczyt struktury Writera przez UNO i ruchy kursora wykonywane przez UNO odbywają się w tle. Długi odczyt dokumentu pozostawia główny wątek NVDA dostępny. Dodatek pobiera właściwości grupami, gdy UNO na to pozwala, i używa indeksu zakresów do odszukania kursora.
 - UNO dostarcza strukturę tekstu, numerację, style, tabele, hiperłącza i model pozostałych programów pakietu. Zarejestrowana pojedyncza kopia LibreOffice może użyć COM. W wydaniu przenośnym lub z osobnym profilem dodatek używa Pythona z danego LibreOffice i lokalnego potoku Windows dostępnego dla bieżącego użytkownika. Proces powiązany z oknem określa, do której kopii LibreOffice się połączyć. Pierwszy pełny odczyt w portable może poczekać kilka sekund na przygotowanie połączenia. [LibreOffice SDK](https://api.libreoffice.org/) · [Model dokumentu](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [Kursor widoku](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [Kod interfejsu UNO w LibreOffice](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [Rejestracja UNO w COM](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
 - Aktualizator sprawdza publiczne `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest`. Używa wyłącznie stabilnych wydań, porównuje wersje numerycznie i przyjmuje paczkę tego wydania z SHA-256 podaną w metadanych zasobu GitHuba. Po pobraniu sprawdza też identyfikator i wersję w manifeście. Wbudowany instalator NVDA sprawdza zgodność z API NVDA. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Zasoby wydania](https://docs.github.com/en/rest/releases/assets)
 - Dokumenty i formatowanie dodatku są odczytywane lokalnie. Zapytania aktualizatora pobierają metadane i plik wydania po HTTPS. Ustawienia aktualizacji są zapisywane w profilu NVDA. Odnośniki wsparcia otwierają wybraną stronę w domyślnej przeglądarce.

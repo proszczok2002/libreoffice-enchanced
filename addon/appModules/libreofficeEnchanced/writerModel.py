@@ -1,9 +1,12 @@
 """Browse Writer's full document while leaving the edit caret under Writer's control."""
 
 from collections import defaultdict
+from pathlib import Path
 import re
 from threading import Event
-from urllib.parse import unquote
+from time import monotonic
+from urllib.parse import unquote, urlsplit
+from urllib.request import url2pathname
 
 import api
 import braille
@@ -74,22 +77,50 @@ class WriterDocument:
         self.document = document
         self.story = Story()
         self.anchors = {}
+        self._text_groups = []
+        self._individual_properties = set()
         self.last_list_id = None
         self.read_text(document.model.getText(), is_current)
         self.story.finish()
 
+    @staticmethod
+    def _methods(obj, *names):
+        flag = getattr(type(obj), "_FlagAsMethod", None)
+        if flag is not None:
+            flag(obj, *names)
+
+    def _properties(self, obj, names, defaults):
+        self._methods(obj, "getPropertyValues", "getPropertyValue")
+        if names not in self._individual_properties:
+            try:
+                values = obj.getPropertyValues(names)
+                if len(values) == len(names):
+                    return values
+            except OFFICE_ERRORS:
+                pass
+            self._individual_properties.add(names)
+        return tuple(property_value(obj, name, default) for name, default in zip(names, defaults))
+
     def read_text(self, text, is_current, fields=()):
+        offsets = []
+        self._text_groups.append((text, offsets))
+        self._methods(text, "createEnumeration", "compareRegionStarts", "createTextCursorByRange")
         for element in enumerate_uno(text.createEnumeration()):
             if not is_current():
-                return
+                break
+            self._methods(element, "supportsService")
             if element.supportsService("com.sun.star.text.Paragraph"):
-                self.add_paragraph(element, fields, is_current)
+                block = self.add_paragraph(element, fields, is_current)
+                offsets.append(block.start)
             elif element.supportsService("com.sun.star.text.TextTable"):
                 self.add_table(element, fields, is_current)
+        return offsets
 
     def add_paragraph(self, paragraph, fields, is_current):
-        level = int(property_value(paragraph, "OutlineLevel", 0) or 0)
-        list_id = (property_value(paragraph, "ListId", "") or "") if not level else ""
+        self._methods(paragraph, "getString", "createEnumeration", "getStart", "getEnd")
+        list_id, level = self._properties(paragraph, ("ListId", "OutlineLevel"), ("", 0))
+        level = int(level or 0)
+        list_id = "" if level else (list_id or "")
         if level:
             fields = fields + (control(Role.HEADING, level=level),)
         if list_id:
@@ -103,15 +134,26 @@ class WriterDocument:
                 self.story.element("list", block)
             self.story.element("listItem", block)
         self.last_list_id = list_id
+
         offset = 0
+        preceding = []
         for portion in enumerate_uno(paragraph.createEnumeration()):
             if not is_current():
-                return
-            portion_type = property_value(portion, "TextPortionType", "")
+                break
+            self._methods(portion, "getString")
+            target, portion_type = self._properties(portion, ("HyperLinkURL", "TextPortionType"), ("", ""))
+            if not target and portion_type != "Annotation":
+                preceding.append(portion)
+                continue
+            # Plain portions only need their lengths if a later link or annotation has an offset.
+            for earlier in preceding:
+                if not is_current():
+                    return block
+                offset += len(earlier.getString())
+            preceding.clear()
             value = portion.getString()
             size = len(value)
-            target = property_value(portion, "HyperLinkURL", "") if size else ""
-            if target:
+            if target and size:
                 prior = block.links[-1] if block.links else None
                 if prior and prior.target == target and prior.end == block.start + offset:
                     prior.end += size
@@ -180,10 +222,11 @@ class WriterDocument:
                 )
                 fields = outer_fields + (table_field, cell_field)
                 start_index = len(self.story.blocks)
-                self.read_text(cell.getText(), is_current, fields)
+                cell_offsets = self.read_text(cell.getText(), is_current, fields)
                 if len(self.story.blocks) == start_index:
                     block = self.story.add("", fields)
                     self.anchors[block.start] = cell.getStart()
+                    cell_offsets.append(block.start)
                 first_block = self.story.blocks[start_index]
                 if first is None:
                     first = first_block
@@ -215,22 +258,31 @@ class WriterDocument:
 
     def offset_of_range(self, position, is_current):
         start = position.getStart()
-        for block in self.story.blocks:
+        for text, offsets in self._text_groups:
             if not is_current():
                 return None
-            anchor = self.anchors.get(block.start)
-            if anchor is None:
-                continue
             try:
-                text = anchor.getText()
-                if text.compareRegionStarts(anchor.getStart(), start) < 0:
+                low, high = 0, len(offsets)
+                while low < high:
+                    if not is_current():
+                        return None
+                    middle = (low + high) // 2
+                    anchor = self.anchors[offsets[middle]]
+                    if text.compareRegionStarts(anchor, start) < 0:
+                        high = middle
+                    else:
+                        low = middle + 1
+                if not low:
                     continue
+                block = self.story.block_at(offsets[low - 1])
+                anchor = self.anchors[block.start]
                 if text.compareRegionStarts(anchor.getEnd(), start) > 0:
                     continue
                 selection = text.createTextCursorByRange(anchor.getStart())
                 selection.gotoRange(start, True)
                 return block.start + min(len(selection.getString()), len(block.text))
             except OFFICE_ERRORS:
+                # A text range from another table cell is outside this XText.
                 continue
         return None
 
@@ -257,16 +309,76 @@ class WriterOfficeConnection(OfficeConnection):
     def __init__(self, process_id):
         super().__init__(process_id)
         self.writer_documents = {}
+        self._prepared = None
 
     def close(self):
+        self._prepared = None
         self.writer_documents.clear()
         super().close()
 
-    def read_writer(self, token, locate_caret, is_current):
+    @staticmethod
+    def _saved_revision(model):
+        try:
+            if model.isModified():
+                return None
+            url = model.getURL()
+            parts = urlsplit(url)
+            if parts.scheme != "file" or parts.netloc or parts.query or parts.fragment:
+                return None
+            if model.getUndoManager().isRedoPossible():
+                # Undo can restore the saved state while replacing paragraph ranges.
+                return None
+            recorded = Path(url2pathname(parts.path)).stat()
+        except OFFICE_ERRORS:
+            return None
+        return url, recorded.st_ino, recorded.st_size, recorded.st_mtime_ns, recorded.st_ctime_ns
+
+    def prepare_writer(self, cache_key, is_current):
+        document = self.current()
+        if document.kind != "writer":
+            return
+        revision = self._saved_revision(document.model)
+        if revision is None or not is_current():
+            return
+        if self._prepared is not None and self._prepared[:2] == (cache_key, revision):
+            return
+        self._prepared = None
+        next_check = monotonic() + 0.25
+        unchanged = True
+
+        def still_saved():
+            nonlocal next_check, unchanged
+            if unchanged and is_current():
+                now = monotonic()
+                if now >= next_check:
+                    unchanged = not document.model.isModified()
+                    next_check = now + 0.25
+                return unchanged
+            return False
+
+        writer = WriterDocument(document, still_saved)
+        if still_saved() and self._saved_revision(document.model) == revision:
+            self._prepared = (cache_key, revision, writer)
+            log.debug("Prepared the saved Writer document in the background")
+
+    def read_writer(self, token, locate_caret, is_current, cache_key=None, refresh=False):
         document = self.current()
         if document.kind != "writer":
             raise LookupError("The focused document is not Writer")
-        writer = WriterDocument(document, is_current)
+        revision = self._saved_revision(document.model) if cache_key is not None else None
+        if revision is None and self._prepared is not None and self._prepared[0] is cache_key:
+            self._prepared = None
+        writer = None
+        if not refresh and revision is not None and self._prepared is not None:
+            prepared_key, prepared_revision, prepared_writer = self._prepared
+            if prepared_key is cache_key and prepared_revision == revision:
+                writer = prepared_writer
+                writer.document = document
+                log.debug("Reused the prepared Writer document")
+        if writer is None:
+            writer = WriterDocument(document, is_current)
+            if revision is not None and is_current() and self._saved_revision(document.model) == revision:
+                self._prepared = (cache_key, revision, writer)
         if not is_current():
             return None
         offset = writer.view_offset(is_current) if locate_caret else None
@@ -342,7 +454,7 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
     def __init__(self, obj):
         super().__init__(obj)
         self._passThrough = True
-        self._worker = obj.appModule.office_background
+        self._worker = obj.appModule.writer_worker
         self._snapshot = None
         self._load_request = None
         self._move_request = None
@@ -434,8 +546,10 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
             self.story, offset = result
             on_ready(offset)
 
+        root = self.rootNVDAObject
+        key = root.appModule.writer_cache_key(root)
         self._worker.submit(
-            lambda office: office.read_writer(token, purpose != "reload", is_current),
+            lambda office: office.read_writer(token, purpose != "reload", is_current, key, refresh=purpose == "reload"),
             is_current,
             completed,
         )

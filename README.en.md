@@ -23,9 +23,11 @@ The add-on uses Polish when the Windows display language is Polish and English f
 | `K` or `Tab`, then `Enter` | Finds and activates a link, including links to the table of contents and from the contents to sections. |
 | `T`, then `Ctrl+Alt+Arrow keys` | Finds a table and moves between cells, including merged cells. NVDA reports text, cell position and available headers. |
 | `NVDA+F7` | Opens the list of links, headings, tables and comments. |
-| `NVDA+F5` | Refreshes browse mode after editing the document. |
+| `NVDA+F5` | Forces a fresh read of the document in browse mode. |
 | `NVDA+Down Arrow` with desktop layout, `NVDA+A` with laptop layout | Reads from the current position to the end. In focus mode, the edit caret follows the reading position. |
 | `NVDA+F` | Reports formatting at the review cursor. |
+
+When a saved document from a local drive first receives focus, the add-on prepares its contents in the background. It reuses the prepared contents as long as the document is unchanged. After editing, opening browse mode again or starting Say All reads the current contents.
 
 For a longer scan, NVDA says “Preparing the Writer document.” Wait for the mode or refresh confirmation, or for reading to start. If you interrupt preparation, repeat the command when you return to the document.
 
@@ -54,7 +56,7 @@ Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 ## How it works
 
 - The application module extends NVDA's built-in LibreOffice support. Native IAccessible2 objects and Writer's physical caret handle normal editing. Browse mode builds text ranges from the UNO document model, exposes document structure to NVDA and maps the reading position back to the edit caret. [NVDA Developer Guide](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [LibreOffice module in NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
-- Writer’s UNO document scan and UNO caret operations run in the background. This keeps a long scan off NVDA’s main thread.
+- Writer’s UNO document scan and UNO caret operations run in the background. This keeps a long scan off NVDA’s main thread. The add-on fetches properties in groups where UNO supports it and uses a range index to locate the caret.
 - UNO supplies document structure, numbering, styles, tables, hyperlinks and the models of the other LibreOffice applications. A single registered LibreOffice instance can use COM. For portable builds or separate profiles, the add-on uses the corresponding LibreOffice Python and a local Windows pipe for the current user. The process owning the active window determines which LibreOffice instance receives the request. The first full read in PortableApps may take a few seconds to establish the connection. [LibreOffice SDK](https://api.libreoffice.org/) · [Document model](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [View cursor](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [LibreOffice UNO interface source](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [UNO COM registration](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
 - The updater requests the public `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest` endpoint. It uses stable releases, compares versions numerically and checks the package against the SHA-256 in GitHub's release asset metadata. It also verifies the add-on ID and release version in the manifest. NVDA's installer checks NVDA API compatibility. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Release assets](https://docs.github.com/en/rest/releases/assets)
 - Document contents and formatting are read locally. The updater makes HTTPS requests for release metadata and the package. Update settings are stored in the NVDA configuration directory. Support links open the selected page in the default browser.

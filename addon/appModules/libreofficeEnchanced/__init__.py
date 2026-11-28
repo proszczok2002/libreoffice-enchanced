@@ -50,7 +50,10 @@ class AppModule(SofficeAppModule):
 
     def _initialize_office_access(self):
         self.office = OfficeConnection(self.processID)
-        self.office_background = OfficeWorker(self.processID, WriterOfficeConnection)
+        self.office_background = OfficeWorker(self.processID)
+        self.writer_worker = OfficeWorker(self.processID, WriterOfficeConnection)
+        self._prepared_writer = None
+        self._writer_cache_key = None
         self._slide_probe = None
         self.calc = CalcAccess()
         self.base = GridAccess(self.office)
@@ -63,6 +66,9 @@ class AppModule(SofficeAppModule):
 
     def terminate(self):
         self._slide_probe = None
+        self._prepared_writer = None
+        self._writer_cache_key = None
+        self.writer_worker.close()
         self.office_background.close()
         try:
             self.office.close()
@@ -117,11 +123,33 @@ class AppModule(SofficeAppModule):
                 self.slides.last_slide = None
                 self.slides.notes = False
         nextHandler()
+        self._prepare_writer()
         if self.kind == "calc" and self.is_grid and self.calc.headers:
             try:
                 self.calc.announce_headers(self.office.current(), self.window)
             except OFFICE_ERRORS:
                 log.debugWarning("Could not report the Calc header", exc_info=True)
+
+    def writer_cache_key(self, root):
+        return self._writer_cache_key if root is self._prepared_writer else None
+
+    def _prepare_writer(self):
+        root = self.writer_root
+        if root is None or root is self._prepared_writer:
+            return
+        self._prepared_writer = root
+        key = self._writer_cache_key = object()
+        core.callLater(175, self._start_writer_preparation, root, key)
+
+    def _start_writer_preparation(self, root, key):
+        def is_current():
+            return self.writer_root is root and self._writer_cache_key is key
+
+        focus = api.getFocusObject()
+        if is_current() and focus is not None and focus.appModule is self and focus.windowHandle == root.windowHandle:
+            self.writer_worker.submit(lambda office: office.prepare_writer(key, is_current), is_current)
+        elif self._writer_cache_key is key:
+            self._prepared_writer = self._writer_cache_key = None
 
     def _check_unknown_frame(self, probe, window):
         def is_current():
