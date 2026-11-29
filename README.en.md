@@ -8,9 +8,9 @@ An NVDA add-on for reading and editing in LibreOffice on Windows. Writer gains w
 
 NVDA 2026.3 is required. The add-on supports MSI installations of LibreOffice and PortableApps distributions with working bundled UNO support.
 
-1. Download `libreoffice-enchanced-1.0.1.nvda-addon` from [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
+1. Download `libreoffice-enchanced-1.0.2.nvda-addon` from [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
 2. In NVDA, open **Tools → Add-on Store → Install from file** and select the package. You can also open the downloaded file in Windows.
-3. Restart NVDA when prompted. Version 1.0.1 upgrades earlier installations of the add-on, including 1.0.
+3. Restart NVDA when prompted. Version 1.0.2 upgrades earlier installations of the add-on, including 1.0 and 1.0.1.
 
 The add-on uses Polish when the Windows display language is Polish and English for other Windows display languages. Standard NVDA announcements and system buttons use the language settings of NVDA or Windows.
 
@@ -57,7 +57,7 @@ Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 
 - The application module extends NVDA's built-in LibreOffice support. Native IAccessible2 objects and Writer's physical caret handle normal editing. Browse mode builds text ranges from the UNO document model, exposes document structure to NVDA and maps the reading position back to the edit caret. [NVDA Developer Guide](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [LibreOffice module in NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
 - Writer’s UNO document scan and UNO caret operations run in the background. This keeps a long scan off NVDA’s main thread. The add-on fetches properties in groups where UNO supports it and uses a range index to locate the caret.
-- UNO supplies document structure, numbering, styles, tables, hyperlinks and the models of the other LibreOffice applications. A single registered LibreOffice instance can use COM. For portable builds or separate profiles, the add-on uses the corresponding LibreOffice Python and a local Windows pipe for the current user. The process owning the active window determines which LibreOffice instance receives the request. The first full read in PortableApps may take a few seconds to establish the connection. [LibreOffice SDK](https://api.libreoffice.org/) · [Document model](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [View cursor](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [LibreOffice UNO interface source](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [UNO COM registration](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
+- UNO supplies document structure, numbering, styles, tables, hyperlinks and the models of the other LibreOffice applications. Writer connects through a local Windows pipe for the current user when LibreOffice includes its bundled Python. This connection also supports portable builds and separate profiles. A single registered installation can also expose UNO through COM. The process owning the active window determines which LibreOffice instance receives the request. Establishing the first pipe connection can take a few seconds. [LibreOffice SDK](https://api.libreoffice.org/) · [Document model](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [View cursor](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [LibreOffice UNO interface source](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [UNO COM registration](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
 - The updater requests the public `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest` endpoint. It uses stable releases, compares versions numerically and checks the package against the SHA-256 in GitHub's release asset metadata. It also verifies the add-on ID and release version in the manifest. NVDA's installer checks NVDA API compatibility. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Release assets](https://docs.github.com/en/rest/releases/assets)
 - Document contents and formatting are read locally. The updater makes HTTPS requests for release metadata and the package. Update settings are stored in the NVDA configuration directory. Support links open the selected page in the default browser.
 
@@ -65,7 +65,7 @@ Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.0.1.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.0.2.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

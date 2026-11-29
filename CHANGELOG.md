@@ -4,15 +4,17 @@
 
 ### Polski
 
-- Writer na zainstalowanym LibreOffice korzysta z prywatnego połączenia UNO, gdy pakiet zawiera Python LibreOffice. Zapobiega to blokadzie rejestrowanej aktywacji COM, która zatrzymywała oba polecenia na komunikacie przygotowania.
+- Naprawiono zawieszenie poleceń Czytaj wszystko i NVDA+Spacja na komunikacie „Przygotowywanie dokumentu Writera”. Writer korzysta z prywatnego połączenia UNO, jeśli LibreOffice ma dołączonego Pythona.
 - Awaria pojedynczego zadania UNO zwraca błąd do NVDA. Następne żądanie nadal może zostać obsłużone.
 - W układzie desktop polecenie Czytaj wszystko to NVDA+Strzałka w dół. W układzie laptop to NVDA+A. W obu działa NVDA+Spacja.
+- W Writerze sprawdzono oba układy NVDA na LibreOffice MSI 26.8.3.1 i PortableApps 26.2.4.2. W VM przygotowanie próbki 1819 bloków trwało w tle około 38 s. Przełączenie gotowego dokumentu zajęło 93 ms.
 
 ### English
 
-- On installed LibreOffice with its bundled Python, Writer uses a private UNO connection. This avoids the registered COM activation hang that could leave both commands waiting after the preparation announcement.
+- Fixes Say All and NVDA+Space getting stuck at “Preparing the Writer document”. Writer uses a private UNO connection when LibreOffice's bundled Python is available.
 - A failed UNO job reports failure to NVDA. The worker can still handle subsequent requests.
 - Say All uses NVDA+Down Arrow in the desktop layout and NVDA+A in the laptop layout. NVDA+Space works in both layouts.
+- Both NVDA keyboard layouts were tested in Writer on LibreOffice MSI 26.8.3.1 and PortableApps 26.2.4.2. In the VM, background preparation of a 1,819-block sample took about 38 seconds. Switching the prepared document took 93 ms.
 
 ## 1.0.1
 
