@@ -49,6 +49,8 @@ class OfficeDocument:
 
 
 class OfficeConnection:
+    prefer_private_bridge = False
+
     def __init__(self, process_id):
         self.process_id = process_id
         self.manager = None
@@ -63,7 +65,8 @@ class OfficeConnection:
 
     def _connect(self):
         executable, profile_args, only_instance = process_launch_info(self.process_id)
-        if only_instance and not profile_args and is_registered(executable):
+        prefer_bridge = self.prefer_private_bridge and executable.with_name("python.exe").is_file()
+        if not prefer_bridge and only_instance and not profile_args and is_registered(executable):
             try:
                 self.manager = CreateObject("com.sun.star.ServiceManager", dynamic=True)
                 self.desktop = self.manager.createInstance("com.sun.star.frame.Desktop")
@@ -113,9 +116,15 @@ class OfficeWorker:
     def submit(self, action, is_current, completed=None):
         if self._closed:
             return
-        if self._thread is None:
-            self._thread = Thread(target=self._run, daemon=True, name="LibreOffice UNO")
-            self._thread.start()
+        if self._thread is None or not self._thread.is_alive():
+            try:
+                thread = Thread(target=self._run, daemon=True, name="LibreOffice UNO")
+                thread.start()
+            except Exception:
+                log.exception("Could not start the LibreOffice worker")
+                self._complete(is_current, completed, None)
+                return
+            self._thread = thread
         self._requests.put((action, is_current, completed))
 
     def close(self):
@@ -123,25 +132,42 @@ class OfficeWorker:
         if self._thread is not None:
             self._requests.put(None)
 
+    def _complete(self, is_current, completed, result):
+        if completed is None or self._closed:
+            return
+        try:
+            if is_current():
+                queueHandler.queueFunction(queueHandler.eventQueue, completed, result)
+        except Exception:
+            log.exception("Could not deliver the LibreOffice operation result")
+
     def _run(self):
-        CoInitialize()
-        office = self._connection_type(self._process_id)
+        initialized = False
+        office = None
         try:
             while (request := self._requests.get()) is not None:
                 if self._closed:
                     break
                 action, is_current, completed = request
-                if not is_current():
-                    continue
                 result = None
                 try:
+                    if not is_current():
+                        continue
+                    if not initialized:
+                        CoInitialize()
+                        initialized = True
+                    if office is None:
+                        office = self._connection_type(self._process_id)
                     result = action(office)
                 except OFFICE_ERRORS:
                     log.debugWarning("Could not complete the LibreOffice operation", exc_info=True)
-                if completed is not None and not self._closed and is_current():
-                    queueHandler.queueFunction(queueHandler.eventQueue, completed, result)
+                except Exception:
+                    log.exception("Unexpected error in a LibreOffice background operation")
+                self._complete(is_current, completed, result)
         finally:
             try:
-                office.close()
+                if office is not None:
+                    office.close()
             finally:
-                CoUninitialize()
+                if initialized:
+                    CoUninitialize()
