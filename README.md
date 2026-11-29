@@ -50,7 +50,7 @@ W edytorach tekstu wszystkich sześciu aplikacji `Ctrl+A` podaje liczbę zaznacz
 
 W menu **NVDA > Narzędzia > libreoffice enchanced > Ustawienia dostępności…** jest karta Ogólne oraz karty Writer, Calc, Impress, Draw, Base i Math. Każdą aplikację można wyłączyć osobno. Na kartach wybierasz także ułatwienia, z których korzystasz. Potwierdź przyciskiem OK i uruchom ponownie NVDA, żeby zastosować zmiany.
 
-Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Możesz wrócić do niego przez **Aktualizacje > Co nowego w tej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
+Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Fokus od razu trafia do pola tylko do odczytu. Klawiszem Tab przejdziesz do przycisków „Skopiuj do schowka” i „Zamknij”. Możesz wrócić do niego przez **Aktualizacje > Co nowego w tej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
 
 ## Aktualizacje, strona i wsparcie
 
@@ -73,7 +73,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.1.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.3.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

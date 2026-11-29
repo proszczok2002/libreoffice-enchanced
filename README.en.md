@@ -50,7 +50,7 @@ In the text editors of all six applications, `Ctrl+A` reports the selected chara
 
 Open **NVDA > Tools > libreoffice enchanced > Accessibility settings…**. The General tab controls all enhancements and automatic release notes. The Writer, Calc, Impress, Draw, Base and Math tabs let you disable individual application modules and choose the features you use. Choose OK and restart NVDA to apply the changes.
 
-After an update and restart, NVDA opens the bundled release notes for the installed version once. Read the notes again under **Updates > What is new in this version**.
+After an update and restart, NVDA opens the bundled release notes for the installed version once. Focus starts in the read-only text field. Press Tab to reach the Copy to clipboard and Close buttons. Read the notes again under **Updates > What is new in this version**.
 
 ## Updates, website and support
 
@@ -75,7 +75,7 @@ UNO commands are processed on a worker thread. This covers Writer document prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.1.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.3.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 
