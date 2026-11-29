@@ -1,9 +1,8 @@
 """Cell reading, headers and the Elements List for Calc."""
 
-import ui
 from logHandler import log
 
-from .elements import Entry, show_elements
+from .elements import Entry
 from .localization import translate as _
 from .office import OFFICE_ERRORS, enumerate_uno, indexed, property_value
 
@@ -46,7 +45,8 @@ class CalcAccess:
         return sheet, key
 
     def active_review(self, window):
-        return self.review is not None and self.review[0][0] == window
+        review = self.review
+        return review is not None and review[0][0] == window
 
     def _cell(self, sheet, column, row):
         return sheet.getCellByPosition(column, row)
@@ -62,10 +62,10 @@ class CalcAccess:
             labels.append(self._cell(sheet, row_header[0], row).getString().strip())
         return [label for label in labels if label]
 
-    def announce(self, sheet, key, col, row):
+    def cell_message(self, sheet, key, col, row):
         cell = self._cell(sheet, col, row)
         text = cell.getString().strip() or _("blank")
-        ui.message(", ".join([address(col, row), *self._header_labels(sheet, key, col, row), text]))
+        return ", ".join([address(col, row), *self._header_labels(sheet, key, col, row), text])
 
     def toggle_review(self, document, window):
         sheet, key = self._context(document, window)
@@ -76,10 +76,11 @@ class CalcAccess:
                 document.controller.select(self._cell(sheet, col, row))
             except OFFICE_ERRORS:
                 log.debugWarning("Calc could not select the reviewed cell", exc_info=True)
+            return (_("Focus mode"),)
         else:
             col, row = selected_coordinates(document)
             self.review = (key, col, row)
-            self.announce(sheet, key, col, row)
+            return _("Browse mode"), self.cell_message(sheet, key, col, row)
 
     def move(self, document, window, col_change, row_change):
         sheet, key = self._context(document, window)
@@ -92,52 +93,44 @@ class CalcAccess:
         col += col_change
         row += row_change
         if not (0 <= col < sheet.getColumns().getCount() and 0 <= row < sheet.getRows().getCount()):
-            ui.message(_("Edge of sheet"))
-            return
+            return _("Edge of sheet")
         if reviewing:
             self.review = (key, col, row)
-            self.announce(sheet, key, col, row)
+            return self.cell_message(sheet, key, col, row)
         else:
             cell = self._cell(sheet, col, row)
             if not document.controller.select(cell):
-                ui.message(_("Could not select the cell."))
+                return _("Could not select the cell.")
 
     def set_header(self, document, window, axis, clear):
         _sheet, key = self._context(document, window)
         headers = self.headers.setdefault(key, {})
         if clear:
             headers.pop(axis, None)
-            ui.message(_("Column headers cleared.") if axis == "column" else _("Row headers cleared."))
+            return _("Column headers cleared.") if axis == "column" else _("Row headers cleared.")
         else:
             col, row = selected_coordinates(document)
             headers[axis] = col, row
             template = _("Column headers start at {address}.") if axis == "column" else _("Row headers start at {address}.")
-            ui.message(template.format(address=address(col, row)))
+            return template.format(address=address(col, row))
 
-    def announce_headers(self, document, window):
+    def header_message(self, document, window):
         sheet, key = self._context(document, window)
         if key not in self.headers:
             return
         col, row = selected_coordinates(document)
         labels = self._header_labels(sheet, key, col, row)
-        if labels:
-            ui.message(", ".join(labels))
+        return ", ".join(labels)
 
-    def report_note(self, document, window, repeat):
+    def note(self, document, window):
         sheet, key = self._context(document, window)
         if self.review and self.review[0] == key:
             col, row = self.review[1:]
         else:
             col, row = selected_coordinates(document)
-        note = self._cell(sheet, col, row).getAnnotation().getString().strip()
-        if not note:
-            ui.message(_("No note in this cell."))
-        elif repeat:
-            ui.browseableMessage(note, title=_("Cell note"))
-        else:
-            ui.message(note)
+        return self._cell(sheet, col, row).getAnnotation().getString().strip()
 
-    def elements(self, document):
+    def element_providers(self, document):
         controller = document.controller
         active = controller.getActiveSheet()
 
@@ -183,11 +176,11 @@ class CalcAccess:
             for form in indexed(active.getDrawPage().getForms()):
                 yield from controls_in(form)
 
-        show_elements(_("Calc Elements List"), {
+        return {
             _("&Sheets"): sheet_entries,
             _("&Formulas"): lambda: cell_entries(FORMULA),
             _("&Notes"): lambda: cell_entries(ANNOTATION),
             _("&Charts"): chart_entries,
             _("Form f&ields"): form_entries,
-        })
+        }
 

@@ -132,6 +132,16 @@ class OfficeWorkerTests(unittest.TestCase):
         stale_result.assert_not_called()
         self.assertTrue(self.events.empty())
 
+    def test_canceled_after_completion_is_queued_does_not_announce(self):
+        canceled = Event()
+        self.worker.submit(lambda _office: "old window", lambda: not canceled.is_set(), self.complete)
+
+        delivery, value = self.events.get(timeout=2)
+        canceled.set()
+        delivery(value)
+
+        self.complete.assert_not_called()
+
 
 class FakeCOMError(Exception):
     pass
@@ -196,14 +206,21 @@ class OfficeConnectionTests(unittest.TestCase):
         self.create_private.assert_called_once_with(1, self.executable, profile)
         self.create_com.assert_not_called()
 
-    def test_registered_non_writer_retains_the_com_connection(self):
+    def test_registered_view_with_python_prefers_private_uno(self):
+        self.assertIs(self.connection(1).component(), self.model)
+
+        self.create_private.assert_called_once_with(1, self.executable, self.profile_args)
+        self.create_com.assert_not_called()
+
+    def test_registered_view_without_python_uses_com(self):
+        self.python.is_file.return_value = False
         self.assertIs(self.connection(1).component(), self.model)
 
         self.create_com.assert_called_once_with("com.sun.star.ServiceManager", dynamic=True)
         self.create_private.assert_not_called()
-        self.executable.with_name.assert_not_called()
 
     def test_non_writer_reuses_expected_fallback_when_com_setup_fails(self):
+        self.python.is_file.return_value = False
         self.manager.createInstance.side_effect = FakeCOMError("activation failed")
         connection = self.connection(1)
 

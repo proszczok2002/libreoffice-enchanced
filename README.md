@@ -8,9 +8,9 @@ Dodatek NVDA do czytania i edycji w LibreOffice dla Windows. W Writerze zapewnia
 
 Wymaga NVDA 2026.3. Dodatek obsługuje LibreOffice instalowane przez MSI oraz wydania PortableApps z działającą obsługą UNO dołączoną do LibreOffice.
 
-1. Pobierz plik `libreoffice-enchanced-1.0.2.nvda-addon` z [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
+1. Pobierz paczkę z rozszerzeniem `.nvda-addon` z [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
 2. W NVDA otwórz **Narzędzia → Sklep z dodatkami → Zainstaluj z pliku** i wskaż paczkę. Możesz też otworzyć pobrany plik w systemie Windows.
-3. Uruchom ponownie NVDA, gdy zaproponuje to instalator. Wersja 1.0.2 aktualizuje wcześniejsze instalacje dodatku, w tym 1.0 i 1.0.1.
+3. Uruchom ponownie NVDA, gdy zaproponuje to instalator. Nowa paczka aktualizuje wcześniejszą instalację dodatku.
 
 Dodatek wybiera polski, gdy język wyświetlania Windows jest polski. Przy każdym innym języku Windows używa angielskiego. Standardowe komunikaty NVDA i przyciski systemowe używają ustawień NVDA lub Windows.
 
@@ -44,6 +44,12 @@ Writer wykonuje zwykłe skróty edycji. Dodatek odczytuje wynik `Ctrl+E`, `Ctrl+
 | Base | W widoku danych tabeli `NVDA+Spacja` przełącza czytanie siatki, `Ctrl+Alt+strzałki` przechodzą po komórkach, a `NVDA+F7` otwiera bieżący wiersz do odczytu. |
 | Math | `NVDA+Spacja` lub `NVDA+F7` otwiera tekst źródłowy bieżącej formuły. |
 
+## Centrum dostępności
+
+W menu **NVDA > Narzędzia > libreoffice enchanced > Ustawienia dostępności…** jest karta Ogólne oraz karty Writer, Calc, Impress, Draw, Base i Math. Każdą aplikację można wyłączyć osobno. Na kartach wybierasz także ułatwienia, z których korzystasz. Potwierdź przyciskiem OK i uruchom ponownie NVDA, żeby zastosować zmiany.
+
+Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Możesz wrócić do niego przez **Aktualizacje > Co nowego w tej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
+
 ## Aktualizacje, strona i wsparcie
 
 Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
@@ -56,8 +62,8 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 ## Jak to działa
 
 - Moduł aplikacji rozszerza obsługę LibreOffice wbudowaną w NVDA. Do zwykłej edycji pozostawia obsługę IAccessible2 i rzeczywisty kursor Writera. Tryb przeglądania buduje zakresy tekstu z modelu UNO, dostarcza NVDA strukturę dokumentu i mapuje czytane miejsce na kursor edycji. [Przewodnik dla deweloperów NVDA](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [Kod modułu LibreOffice w NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
-- Odczyt struktury Writera przez UNO i ruchy kursora wykonywane przez UNO odbywają się w tle. Długi odczyt dokumentu pozostawia główny wątek NVDA dostępny. Dodatek pobiera właściwości grupami, gdy UNO na to pozwala, i używa indeksu zakresów do odszukania kursora.
-- UNO dostarcza strukturę tekstu, numerację, style, tabele, hiperłącza i model pozostałych programów pakietu. Writer łączy się przez lokalny potok Windows dostępny dla bieżącego użytkownika, gdy LibreOffice ma dołączonego Pythona. Ta sama droga obsługuje wydania przenośne i osobne profile. Pojedyncza zarejestrowana instalacja może też udostępniać UNO przez COM. Proces powiązany z oknem określa, do której kopii LibreOffice dodatek wysyła żądanie. Pierwsze połączenie przez potok może potrwać kilka sekund. [LibreOffice SDK](https://api.libreoffice.org/) · [Model dokumentu](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [Kursor widoku](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [Kod interfejsu UNO w LibreOffice](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [Rejestracja UNO w COM](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
+- Żądania UNO są wykonywane na osobnym wątku. Obejmuje to strukturę i ruchy kursora Writera, odczyt komórek, rozpoznanie pokazu, dane slajdów, listy elementów, wiersze bazy i źródło wzoru. NVDA przetwarza fokus i gesty podczas oczekiwania. Writer pobiera właściwości grupami i używa indeksu zakresów do odszukania kursora.
+- UNO dostarcza strukturę tekstu, numerację, style, tabele, hiperłącza i model pozostałych programów pakietu. Dodatek łączy się przez lokalny potok Windows bieżącego użytkownika, gdy LibreOffice ma dołączonego Pythona. Ta sama droga obsługuje wydania przenośne i osobne profile. Przy braku dołączonego Pythona pojedyncza zarejestrowana instalacja może udostępniać UNO przez COM. To żądanie również odbywa się w tle. Proces powiązany z oknem określa, do której kopii LibreOffice dodatek wysyła żądanie. Pierwsze połączenie przez potok może potrwać kilka sekund. [LibreOffice SDK](https://api.libreoffice.org/) · [Model dokumentu](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [Kursor widoku](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [Kod interfejsu UNO w LibreOffice](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [Rejestracja UNO w COM](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
 - Aktualizator sprawdza publiczne `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest`. Używa wyłącznie stabilnych wydań, porównuje wersje numerycznie i przyjmuje paczkę tego wydania z SHA-256 podaną w metadanych zasobu GitHuba. Po pobraniu sprawdza też identyfikator i wersję w manifeście. Wbudowany instalator NVDA sprawdza zgodność z API NVDA. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Zasoby wydania](https://docs.github.com/en/rest/releases/assets)
 - Dokumenty i formatowanie dodatku są odczytywane lokalnie. Zapytania aktualizatora pobierają metadane i plik wydania po HTTPS. Ustawienia aktualizacji są zapisywane w profilu NVDA. Odnośniki wsparcia otwierają wybraną stronę w domyślnej przeglądarce.
 
@@ -65,7 +71,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.0.2.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.1.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

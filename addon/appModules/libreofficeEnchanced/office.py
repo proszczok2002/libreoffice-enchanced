@@ -49,15 +49,17 @@ class OfficeDocument:
 
 
 class OfficeConnection:
-    prefer_private_bridge = False
+    prefer_private_bridge = True
 
     def __init__(self, process_id):
         self.process_id = process_id
         self.manager = None
         self.desktop = None
         self.bridge = None
+        self.elements = None
 
     def close(self):
+        self.elements = None
         self.desktop = self.manager = None
         if self.bridge is not None:
             self.bridge.close()
@@ -137,7 +139,11 @@ class OfficeWorker:
             return
         try:
             if is_current():
-                queueHandler.queueFunction(queueHandler.eventQueue, completed, result)
+                def deliver(value):
+                    if not self._closed and is_current():
+                        completed(value)
+
+                queueHandler.queueFunction(queueHandler.eventQueue, deliver, result)
         except Exception:
             log.exception("Could not deliver the LibreOffice operation result")
 

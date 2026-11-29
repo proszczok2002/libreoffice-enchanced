@@ -308,8 +308,6 @@ class WriterDocument:
 class WriterOfficeConnection(OfficeConnection):
     # Registered COM activation can wait indefinitely inside installed NVDA.
     # The private bridge targets the open Writer process and bounds connection waits.
-    prefer_private_bridge = True
-
     def __init__(self, process_id):
         super().__init__(process_id)
         self.writer_documents = {}

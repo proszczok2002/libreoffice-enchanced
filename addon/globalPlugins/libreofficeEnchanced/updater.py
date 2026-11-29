@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 from threading import Thread
 
 import addonHandler
@@ -15,6 +15,7 @@ from logHandler import log
 import ui
 import wx
 
+from appModules.libreofficeEnchanced.accessOptions import write_json
 from appModules.libreofficeEnchanced.localization import translate as _
 
 from .githubRelease import UpdateError, download_update, latest_update
@@ -63,19 +64,7 @@ class UpdatePreferences:
         )
 
     def save(self, path):
-        temporary = None
-        try:
-            with NamedTemporaryFile(
-                mode="w", dir=path.parent, prefix=path.stem + "-", suffix=".tmp",
-                encoding="utf-8", delete=False,
-            ) as file:
-                temporary = Path(file.name)
-                json.dump(asdict(self), file, indent=2)
-                file.write("\n")
-            temporary.replace(path)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        write_json(path, asdict(self))
 
 
 class Updater:

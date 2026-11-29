@@ -2,9 +2,7 @@
 
 from html import escape
 
-import ui
-
-from .elements import Entry, show_elements
+from .elements import Entry
 from .localization import translate as _
 from .office import OFFICE_ERRORS, indexed, property_value
 
@@ -69,8 +67,7 @@ def page_html(page):
 def read_pages(document):
     pages = list(indexed(document.model.getDrawPages()))
     if not pages:
-        ui.message(_("There are no pages to read."))
-        return
+        return None, _("There are no pages to read.")
     title = _("Presentation") if document.kind == "impress" else _("Drawing")
     headings = [page.getName() or str(index) for index, page in enumerate(pages, 1)]
     lines = [f"<h1>{escape(title)}</h1>"]
@@ -78,10 +75,10 @@ def read_pages(document):
         lines.append("<ul>" + "".join(f'<li><a href="#page-{i}">{escape(name)}</a></li>' for i, name in enumerate(headings, 1)) + "</ul>")
     for i, (page, name) in enumerate(zip(pages, headings), 1):
         lines.extend((f'<h2 id="page-{i}">{escape(name)}</h2>', page_html(page)))
-    ui.browseableMessage("".join(lines), title=title, isHtml=True)
+    return title, "".join(lines)
 
 
-def page_elements(document):
+def page_element_providers(document):
     controller = document.controller
     show = slide_show(document)
 
@@ -100,19 +97,21 @@ def page_elements(document):
             for shape in shapes_in(controller.getCurrentPage()):
                 yield Entry(shape_label(shape), lambda shape=shape: controller.select(shape))
         providers[_("&Objects")] = objects
-    show_elements(_("LibreOffice Elements List"), providers)
+    return providers
 
 
 class SlideSpeech:
     def __init__(self):
+        self.reset()
+
+    def reset(self):
         self.notes = False
         self.last_slide = None
 
     def read(self, document, force=False):
         show = slide_show(document)
         if not show:
-            self.last_slide = None
-            self.notes = False
+            self.reset()
             return
         page = show.getCurrentSlide()
         index = show.getCurrentSlideIndex()
@@ -127,7 +126,7 @@ class SlideSpeech:
                 for shape in shapes_in(page.getNotesPage())
                 if shape.getShapeType().rsplit(".", 1)[-1] not in placeholders
             )
-            ui.message(" ".join(filter(None, notes)) or _("No speaker notes."))
+            return " ".join(filter(None, notes)) or _("No speaker notes.")
         else:
             content = []
             for shape in shapes_in(page):
@@ -139,10 +138,9 @@ class SlideSpeech:
                 elif description := property_value(shape, "Description", ""):
                     content.append(description)
             label = _("Slide {number}, {name}").format(number=index + 1, name=page.getName())
-            ui.message("\n".join([label, *content]))
+            return "\n".join([label, *content])
 
     def toggle(self, document):
         self.notes = not self.notes
-        ui.message(_("Speaker notes") if self.notes else _("Slide content"))
-        self.read(document, force=True)
+        return (_("Speaker notes") if self.notes else _("Slide content")), self.read(document, force=True)
 

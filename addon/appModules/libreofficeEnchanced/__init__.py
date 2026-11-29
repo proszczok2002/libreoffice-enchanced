@@ -8,15 +8,19 @@ import core
 import treeInterceptorHandler
 import ui
 import winUser
+import wx
 from appModules.soffice import AppModule as SofficeAppModule, SymphonyDocument, SymphonyText
+from keyboardHandler import KeyboardInputGesture
 from logHandler import log
 from scriptHandler import getLastScriptRepeatCount, script
 
+from .accessOptions import allowed
 from .calc import CalcAccess
-from .draw import SlideSpeech, page_elements, read_pages, slide_show
+from .draw import SlideSpeech, page_element_providers, read_pages, slide_show
+from .elements import show_elements
 from .grid import GridAccess
 from .localization import translate as _
-from .office import OFFICE_ERRORS, OfficeConnection, OfficeWorker, property_value
+from .office import OFFICE_ERRORS, OfficeWorker, property_value
 from .writerModel import WriterBrowseMode, WriterEditingText, WriterOfficeConnection
 
 
@@ -49,14 +53,15 @@ class AppModule(SofficeAppModule):
         self._initialize_office_access()
 
     def _initialize_office_access(self):
-        self.office = OfficeConnection(self.processID)
         self.office_background = OfficeWorker(self.processID)
         self.writer_worker = OfficeWorker(self.processID, WriterOfficeConnection)
         self._prepared_writer = None
         self._writer_cache_key = None
         self._slide_probe = None
+        self._view = object()
+        self._focus_request = self._slide_read = self._elements_request = None
         self.calc = CalcAccess()
-        self.base = GridAccess(self.office)
+        self.base = GridAccess()
         self.slides = SlideSpeech()
         self.window = None
         self.kind = None
@@ -70,34 +75,35 @@ class AppModule(SofficeAppModule):
         self._writer_cache_key = None
         self.writer_worker.close()
         self.office_background.close()
-        try:
-            self.office.close()
-        finally:
-            super().terminate()
+        super().terminate()
 
     def chooseNVDAObjectOverlayClasses(self, obj, clsList):
         super().chooseNVDAObjectOverlayClasses(obj, clsList)
-        if obj.role in (controlTypes.Role.PARAGRAPH, controlTypes.Role.HEADING) and any(
-            issubclass(cls, SymphonyText) for cls in clsList
+        if (
+            allowed("writer")
+            and obj.role in (controlTypes.Role.PARAGRAPH, controlTypes.Role.HEADING)
+            and any(issubclass(cls, SymphonyText) for cls in clsList)
         ):
             clsList.insert(0, WriterEditingText)
 
     def event_NVDAObject_init(self, obj):
         super().event_NVDAObject_init(obj)
-        if is_writer_document(obj):
+        if allowed("writer", "writerReading") and is_writer_document(obj):
             obj.treeInterceptorClass = WriterBrowseMode
 
     def event_gainFocus(self, obj, nextHandler):
+        previous = self.window, self.kind, self.is_grid
         was_impress = self.kind == "impress" or self.in_show
+        showing = self.in_show and self.window == obj.windowHandle
         self._slide_probe = None
         self.window = obj.windowHandle
         self.kind = None
         self.writer_root = None
-        self.in_show = False
         self.is_grid = False
+        possible_show = False
         if obj.windowClassName in FRAME_CLASSES:
             self.kind = window_kind(self.window)
-            if self.kind in (None, "writer"):
+            if allowed("writer") and self.kind in (None, "writer"):
                 self.writer_root = next(
                     (candidate for candidate in (*api.getFocusAncestors(), obj)
                      if candidate.windowHandle == self.window and is_writer_document(candidate)),
@@ -106,29 +112,38 @@ class AppModule(SofficeAppModule):
                 if self.writer_root is not None:
                     self.kind = "writer"
             self.is_grid = obj.role in GRID_ROLES
-            possible_show = not self.kind and obj.windowClassName in ("SALFRAME", "SALTMPSUBFRAME")
-            if self.kind == "impress" or (was_impress and possible_show):
-                try:
-                    self.in_show = bool(slide_show(self.office.current()))
-                    if self.in_show:
-                        self.kind = "impress"
-                        core.callLater(150, self._report_slide)
-                except OFFICE_ERRORS:
-                    self.in_show = False
-            elif possible_show:
-                # LibreOffice can briefly focus an untitled window while opening a file.
-                self._slide_probe = object()
-                core.callLater(150, self._check_unknown_frame, self._slide_probe, self.window)
-            if not self.in_show and was_impress:
-                self.slides.last_slide = None
-                self.slides.notes = False
+            possible_show = self.kind is None and obj.windowClassName in ("SALFRAME", "SALTMPSUBFRAME")
+        check_show = allowed("impress", "impressSlides") and (self.kind == "impress" or possible_show)
+        self.in_show = showing and check_show
+        if self.in_show:
+            self.kind = "impress"
+        changed_view = previous != (self.window, self.kind, self.is_grid)
+        if changed_view:
+            self._view = object()
+            self._slide_read = None
+        self._focus_request = object()
+
         nextHandler()
         self._prepare_writer()
-        if self.kind == "calc" and self.is_grid and self.calc.headers:
-            try:
-                self.calc.announce_headers(self.office.current(), self.window)
-            except OFFICE_ERRORS:
-                log.debugWarning("Could not report the Calc header", exc_info=True)
+        if check_show:
+            self._slide_probe = object()
+            core.callLater(100, self._probe_show, self._slide_probe)
+        elif was_impress:
+            self.office_background.submit(lambda office: self.slides.reset(), lambda: True)
+
+        if self.kind == "calc" and self.is_grid and allowed("calc", "calcHeaders") and self.calc.headers:
+            request, window = self._focus_request, self.window
+            self._submit_view(
+                lambda office: self.calc.header_message(self._current_document(office, "calc"), window),
+                self._speak, current=lambda: self._focus_request is request, quiet=True,
+            )
+
+    def event_appModule_loseFocus(self):
+        self._view = object()
+        self._slide_probe = self._slide_read = None
+        handler = getattr(super(), "event_appModule_loseFocus", None)
+        if handler is not None:
+            handler()
 
     def writer_cache_key(self, root):
         return self._writer_cache_key if root is self._prepared_writer else None
@@ -139,7 +154,9 @@ class AppModule(SofficeAppModule):
 
     def _prepare_writer(self):
         root = self.writer_root
-        if root is None or root is self._prepared_writer:
+        if root is None or root is self._prepared_writer or not (
+            allowed("writer", "writerReading") and allowed("writer", "writerPreparation")
+        ):
             return
         self._prepared_writer = root
         key = self._writer_cache_key = object()
@@ -155,45 +172,160 @@ class AppModule(SofficeAppModule):
         elif self._writer_cache_key is key:
             self._prepared_writer = self._writer_cache_key = None
 
-    def _check_unknown_frame(self, probe, window):
-        def is_current():
-            return self._slide_probe is probe
+    def _probe_show(self, request):
+        def current():
+            return self._slide_probe is request
+
+        def check(office):
+            showing = bool(slide_show(office.current()))
+            if not showing:
+                self.slides.reset()
+            return showing
 
         def report(showing):
-            focus = api.getFocusObject()
-            if is_current() and showing and focus.appModule is self and focus.windowHandle == window:
-                self.in_show = True
+            self.in_show = showing
+            if showing:
                 self.kind = "impress"
-                self._report_slide()
+                self._schedule_slide_report(0)
 
-        focus = api.getFocusObject()
-        if is_current() and focus.appModule is self and focus.windowHandle == window:
-            self.office_background.submit(lambda office: bool(slide_show(office.current())), is_current, report)
+        if current():
+            self._submit_view(check, report, current=current, quiet=True)
+
+    @staticmethod
+    def _current_document(office, kind):
+        document = office.current()
+        if document.kind != kind:
+            raise LookupError("The focused LibreOffice document has changed")
+        return document
+
+    def _submit_view(self, action, report, *, current=None, quiet=False):
+        view, window = self._view, self.window
+
+        def is_current():
+            return self._view is view and (current is None or current())
+
+        def completed(result):
+            focus = api.getFocusObject()
+            if focus is None or focus.appModule is not self or focus.windowHandle != window:
+                return
+            if result is not None:
+                report(result[0])
+            elif not quiet:
+                ui.message(_("Could not read this LibreOffice view."))
+
+        self.office_background.submit(lambda office: (action(office),), is_current, completed)
+
+    @staticmethod
+    def _speak(message):
+        if message:
+            ui.message(message)
+
+    @staticmethod
+    def _speak_messages(messages):
+        for message in messages:
+            if message:
+                ui.message(message)
+
+    @staticmethod
+    def _show_text(result, *, html=False):
+        title, text = result
+        if title is None:
+            ui.message(text)
+        else:
+            ui.browseableMessage(text, title=title, isHtml=html)
+
+    def _open_elements(self, title, provider):
+        request = self._elements_request = object()
+        kind, window = self.kind, self.window
+
+        def prepare(office):
+            providers = tuple(provider(self._current_document(office, kind)).items())
+            office.elements = request, providers, None, []
+            return tuple(label for label, _ in providers)
+
+        def display(categories):
+            def load(category, dialog_current, completed):
+                def current():
+                    return self._elements_request is request and self.window == window and dialog_current()
+
+                def get_entries(office):
+                    stored = office.elements
+                    if stored is None or stored[0] is not request:
+                        raise LookupError("The LibreOffice elements list is out of date")
+                    providers = stored[1]
+                    entries = list(providers[category][1]())
+                    office.elements = request, providers, category, entries
+                    return [entry.label for entry in entries]
+
+                self.office_background.submit(get_entries, current, completed)
+
+            def finish(selection):
+                if self._elements_request is request:
+                    self._elements_request = None
+
+                def choose(office):
+                    stored = office.elements
+                    if stored is None or stored[0] is not request:
+                        return True
+                    office.elements = None
+                    if selection is not None and self.window == window:
+                        category, index = selection
+                        if stored[2] == category:
+                            stored[3][index].move()
+                    return True
+
+                def completed(result):
+                    if result is None and selection is not None and self.window == window:
+                        ui.message(_("Could not move to this element."))
+
+                self.office_background.submit(choose, lambda: True, completed)
+
+            def open_dialog():
+                focus = api.getFocusObject()
+                if self._elements_request is request and focus is not None and focus.appModule is self and focus.windowHandle == window:
+                    show_elements(title, categories, load, finish)
+                else:
+                    finish(None)
+
+            wx.CallAfter(open_dialog)
+
+        self._submit_view(prepare, display, current=lambda: self._elements_request is request)
 
     def getScript(self, gesture):
         bound = super().getScript(gesture)
         if bound is None:
             return None
         name = bound.__name__
-        grid = self.kind in ("calc", "base") and self.is_grid
+        kind = self.kind
+        grid = kind in ("calc", "base") and self.is_grid
         if name == "script_readWriter":
-            return bound if self.editing_writer(self.window) else None
-        if name == "script_officeBrowse" and self.writer_root is not None:
-            return bound
-        if name in ("script_officeBrowse", "script_officeElements"):
-            return bound if grid or self.kind in ("draw", "impress", "math") else None
+            return bound if allowed("writer", "writerReading") and self.editing_writer(self.window) else None
+        if name == "script_officeBrowse":
+            if self.writer_root is not None:
+                return bound if allowed("writer", "writerReading") else None
+            if grid or kind in ("draw", "impress", "math"):
+                return bound if allowed(kind, kind + "Reading") else None
+            return None
+        if name == "script_officeElements":
+            if grid or kind in ("draw", "impress", "math"):
+                feature = "baseRow" if kind == "base" else kind + "Elements"
+                return bound if allowed(kind, feature) else None
+            return None
         if name in ("script_officeColumnHeader", "script_officeRowHeader", "script_officeNote"):
-            return bound if self.kind == "calc" and self.is_grid else None
+            feature = "calcNotes" if name == "script_officeNote" else "calcHeaders"
+            return bound if kind == "calc" and self.is_grid and allowed(kind, feature) else None
         if name == "script_officeTableMove":
-            return bound if grid else None
+            return bound if grid and allowed(kind, kind + "Reading") else None
         if name == "script_officeArrow":
             reviewing = (
-                self.kind == "calc" and self.calc.active_review(self.window)
-                or self.kind == "base" and self.base.active(self.window)
+                kind == "calc" and self.calc.active_review(self.window)
+                or kind == "base" and self.base.active(self.window)
             )
-            return bound if self.in_show or (grid and reviewing) else None
-        if name in ("script_officeSlideMove", "script_officeSpeakerNotes"):
+            return bound if self.in_show or (grid and reviewing and allowed(kind, kind + "Reading")) else None
+        if name == "script_officeSlideMove":
             return bound if self.in_show else None
+        if name == "script_officeSpeakerNotes":
+            return bound if self.in_show and allowed("impress", "impressNotes") else None
         return bound
 
     def _run(self, action):
@@ -261,54 +393,89 @@ class AppModule(SofficeAppModule):
                     ui.message(_("Could not enter browse mode in this Writer document."))
             return
 
-        def read():
-            if self.kind == "base":
-                self.base.toggle(api.getFocusObject())
-                return
-            document = self.office.current()
-            if document.kind == "calc":
-                ui.message(_("Focus mode") if self.calc.active_review(self.window) else _("Browse mode"))
-                self.calc.toggle_review(document, self.window)
-            elif document.kind in ("draw", "impress"):
-                read_pages(document)
-            elif document.kind == "math":
-                formula = property_value(document.model, "Formula", "") or _("Empty formula")
-                ui.browseableMessage(formula, title=_("Formula"))
-        self._run(read)
+        window, kind = self.window, self.kind
+        if kind == "base":
+            focus = api.getFocusObject()
+            self._run(lambda: self._toggle_base(focus, window))
+        elif kind == "calc":
+            self._submit_view(
+                lambda office: self.calc.toggle_review(self._current_document(office, kind), window),
+                self._speak_messages,
+            )
+        elif kind in ("draw", "impress"):
+            self._submit_view(
+                lambda office: read_pages(self._current_document(office, kind)),
+                lambda result: self._show_text(result, html=True),
+            )
+        elif kind == "math":
+            def formula(office):
+                document = self._current_document(office, kind)
+                return _("Formula"), property_value(document.model, "Formula", "") or _("Empty formula")
+
+            self._submit_view(formula, self._show_text)
+
+    def _toggle_base(self, focus, window):
+        row, column = focus.rowNumber, focus.columnNumber
+        self._submit_view(
+            lambda office: self.base.toggle(office, window, row, column),
+            self._speak_messages,
+        )
 
     @script(description=_("Open the LibreOffice Elements List"), category=CATEGORY, gesture="kb:NVDA+f7")
     def script_officeElements(self, gesture):
-        def elements():
-            if self.kind == "base":
-                self.base.read_row(api.getFocusObject())
-                return
-            document = self.office.current()
-            if document.kind == "calc":
-                self.calc.elements(document)
-            elif document.kind in ("draw", "impress"):
-                page_elements(document)
-            elif document.kind == "math":
-                self.script_officeBrowse(gesture)
-        self._run(elements)
+        if self.kind == "base":
+            focus = api.getFocusObject()
+            self._run(lambda: self._read_base_row(focus, self.window))
+        elif self.kind == "calc":
+            self._open_elements(_("Calc Elements List"), self.calc.element_providers)
+        elif self.kind in ("draw", "impress"):
+            self._open_elements(_("LibreOffice Elements List"), page_element_providers)
+        elif self.kind == "math":
+            self.script_officeBrowse(gesture)
+
+    def _read_base_row(self, focus, window):
+        row, column = focus.rowNumber, focus.columnNumber
+        self._submit_view(lambda office: self.base.read_row(office, window, row, column), self._show_text)
 
     @script(description=_("Read the note on the current Calc cell"), category=CATEGORY, gesture="kb:NVDA+alt+c")
     def script_officeNote(self, gesture):
-        self._run(lambda: self.calc.report_note(self.office.current(), self.window, getLastScriptRepeatCount() > 0))
+        window, repeat = self.window, getLastScriptRepeatCount() > 0
+
+        def report(note):
+            if note and repeat:
+                ui.browseableMessage(note, title=_("Cell note"))
+            else:
+                ui.message(note or _("No note in this cell."))
+
+        self._submit_view(lambda office: self.calc.note(self._current_document(office, "calc"), window), report)
+
+    def _set_calc_header(self, axis):
+        window, clear = self.window, getLastScriptRepeatCount() > 0
+        self._submit_view(
+            lambda office: self.calc.set_header(self._current_document(office, "calc"), window, axis, clear),
+            self._speak,
+        )
 
     @script(description=_("Set or clear Calc column headers"), category=CATEGORY, gesture="kb:NVDA+shift+c")
     def script_officeColumnHeader(self, gesture):
-        self._run(lambda: self.calc.set_header(self.office.current(), self.window, "column", getLastScriptRepeatCount() > 0))
+        self._set_calc_header("column")
 
     @script(description=_("Set or clear Calc row headers"), category=CATEGORY, gesture="kb:NVDA+shift+r")
     def script_officeRowHeader(self, gesture):
-        self._run(lambda: self.calc.set_header(self.office.current(), self.window, "row", getLastScriptRepeatCount() > 0))
+        self._set_calc_header("row")
 
     def _grid_move(self, gesture):
-        col, row = DIRECTIONS[gesture.mainKeyName]
+        column, row = DIRECTIONS[gesture.mainKeyName]
+        window = self.window
         if self.kind == "calc":
-            self.calc.move(self.office.current(), self.window, col, row)
+            self._submit_view(
+                lambda office: self.calc.move(self._current_document(office, "calc"), window, column, row),
+                self._speak,
+            )
+        elif self.base.active(window):
+            self._submit_view(lambda office: self.base.move(office, window, column, row), self._speak)
         else:
-            self.base.move(api.getFocusObject(), col, row, gesture.mainKeyName)
+            KeyboardInputGesture.fromName(gesture.mainKeyName).send()
 
     @script(
         description=_("Move one cell in a LibreOffice grid"),
@@ -316,25 +483,38 @@ class AppModule(SofficeAppModule):
         gestures=[f"kb:control+alt+{direction}" for direction in DIRECTIONS],
     )
     def script_officeTableMove(self, gesture):
-        self._run(lambda: self._grid_move(gesture))
+        self._grid_move(gesture)
 
     @script(gestures=[f"kb:{direction}" for direction in DIRECTIONS])
     def script_officeArrow(self, gesture):
         if self.in_show:
             self.script_officeSlideMove(gesture)
         else:
-            self._run(lambda: self._grid_move(gesture))
+            self._grid_move(gesture)
 
     @script(gestures=["kb:pageUp", "kb:pageDown", "kb:space", "kb:enter", "kb:home", "kb:end"])
     def script_officeSlideMove(self, gesture):
         gesture.send()
-        core.callLater(150, self._report_slide)
+        self._schedule_slide_report(150)
 
-    def _report_slide(self):
-        if self.in_show and api.getFocusObject().appModule is self:
-            self._run(lambda: self.slides.read(self.office.current()))
+    def _schedule_slide_report(self, delay):
+        self._slide_read = object()
+        core.callLater(delay, self._report_slide, self._slide_read)
+
+    def _report_slide(self, request):
+        def current():
+            return self.in_show and self._slide_read is request
+
+        if current():
+            self._submit_view(
+                lambda office: self.slides.read(self._current_document(office, "impress")),
+                self._speak, current=current, quiet=True,
+            )
 
     @script(description=_("Switch between slide content and speaker notes"), category=CATEGORY, gesture="kb:control+shift+s")
     def script_officeSpeakerNotes(self, gesture):
-        self._run(lambda: self.slides.toggle(self.office.current()))
-
+        self._slide_read = None
+        self._submit_view(
+            lambda office: self.slides.toggle(self._current_document(office, "impress")),
+            self._speak_messages,
+        )

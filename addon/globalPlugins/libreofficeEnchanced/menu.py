@@ -13,6 +13,7 @@ import wx
 
 from appModules.libreofficeEnchanced.localization import language, translate as _
 
+from .accessDialog import show_accessibility_settings
 from .githubRelease import REPOSITORY_URL
 from .updater import MAX_INTERVAL, UpdatePreferences, show_message
 
@@ -23,16 +24,18 @@ AUTHOR_URL = "https://proszczok.pl/"
 
 
 class ToolsMenu:
-    def __init__(self, addon, updater):
+    def __init__(self, addon, updater, access_path, news):
         self._tray = gui.mainFrame.sysTrayIcon
         self._bindings = []
         self._updater = updater
         self._help = Path(addon.path) / "doc" / language / "readme.html"
 
         root = wx.Menu()
+        self._item(root, _("Accessibility settings…"), partial(show_accessibility_settings, access_path))
         updates = wx.Menu()
         self._item(updates, _("Check now…"), partial(updater.check, manual=True))
         self._item(updates, _("Update settings…"), self._show_update_settings)
+        self._item(updates, _("What is new in this version"), news.show)
         self._item(updates, _("Latest release notes"), partial(self._open_url, REPOSITORY_URL + "/releases/latest"))
         root.AppendSubMenu(updates, _("Updates"))
 

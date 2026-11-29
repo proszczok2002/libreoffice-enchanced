@@ -1,29 +1,27 @@
 """Read open Base tables using a separate cursor over the displayed result set."""
 
-import keyboardHandler
-import ui
-
 from .localization import translate as _
 from .office import OFFICE_ERRORS
 
 
 class GridAccess:
-    def __init__(self, office):
-        self.office = office
+    def __init__(self):
         self.review = None
 
     def active(self, window):
-        return self.review is not None and self.review[0] == window
+        review = self.review
+        return review is not None and review[0] == window
 
-    def position(self, focus):
-        if self.active(focus.windowHandle):
+    def position(self, window, row, column):
+        if self.active(window):
             return self.review[1:]
-        return focus.rowNumber, focus.columnNumber
+        return row, column
 
-    def _read_row(self, row):
+    @staticmethod
+    def _read_row(office, row):
         if row < 1:
             raise IndexError
-        browser = self.office.component()
+        browser = office.component()
         for grid in browser.getControls():
             try:
                 rows = grid.getPeer().getRowSet()
@@ -43,44 +41,39 @@ class GridAccess:
                     result.dispose()
         raise LookupError("No result set for the displayed Base grid")
 
-    def _speak(self, cells, row, column):
+    @staticmethod
+    def _cell_message(cells, row, column):
         label, value = cells[column - 1]
         position = _("Row {row}, column {column}").format(row=row, column=column)
-        ui.message(", ".join([position, label, value or _("blank")]))
+        return ", ".join([position, label, value or _("blank")])
 
-    def toggle(self, focus):
-        if self.active(focus.windowHandle):
+    def toggle(self, office, window, row, column):
+        if self.active(window):
             self.review = None
-            ui.message(_("Focus mode"))
-            return
-        row, column = self.position(focus)
-        cells = self._read_row(row)
+            return (_("Focus mode"),)
+        cells = self._read_row(office, row)
         if not 1 <= column <= len(cells):
             raise LookupError("The focused column is outside the result set")
-        self.review = (focus.windowHandle, row, column)
-        ui.message(_("Browse mode"))
-        self._speak(cells, row, column)
+        self.review = (window, row, column)
+        return _("Browse mode"), self._cell_message(cells, row, column)
 
-    def move(self, focus, column_change, row_change, direction):
-        if not self.active(focus.windowHandle):
-            keyboardHandler.KeyboardInputGesture.fromName(direction).send()
-            return
-        row, column = self.position(focus)
+    def move(self, office, window, column_change, row_change):
+        if not self.active(window):
+            return None
+        row, column = self.review[1:]
         row += row_change
         column += column_change
         try:
-            cells = self._read_row(row)
+            cells = self._read_row(office, row)
             if not 1 <= column <= len(cells):
                 raise IndexError
         except IndexError:
-            ui.message(_("Edge of table"))
-            return
-        self.review = (focus.windowHandle, row, column)
-        self._speak(cells, row, column)
+            return _("Edge of table")
+        self.review = (window, row, column)
+        return self._cell_message(cells, row, column)
 
-    def read_row(self, focus):
-        row, _column = self.position(focus)
-        cells = self._read_row(row)
+    def read_row(self, office, window, row, column):
+        row, _column = self.position(window, row, column)
+        cells = self._read_row(office, row)
         text = "\n".join(f"{label}, {value or _('blank')}" for label, value in cells)
-        ui.browseableMessage(text, title=_("Table row {row}").format(row=row))
-
+        return _("Table row {row}").format(row=row), text

@@ -1,15 +1,12 @@
-"""A keyboard-accessible chooser for the document elements exposed by UNO."""
+"""Choose document elements while UNO data is prepared on the worker."""
 
 from dataclasses import dataclass
 from typing import Callable
 
 import gui
-import ui
 import wx
-from logHandler import log
 
 from .localization import translate as _
-from .office import OFFICE_ERRORS
 
 
 @dataclass
@@ -19,14 +16,17 @@ class Entry:
 
 
 class ElementsDialog(wx.Dialog):
-    def __init__(self, title, providers):
+    def __init__(self, title, categories, load):
         super().__init__(gui.mainFrame, title=title)
-        self.providers = list(providers.items())
+        self.load = load
+        self.request = None
         self.entries = []
         self.filtered = []
+        self.loading = False
+        self.failed = False
         panel = wx.Panel(self)
         layout = wx.BoxSizer(wx.VERTICAL)
-        self.types = wx.RadioBox(panel, label=_("Type"), choices=list(providers), majorDimension=2)
+        self.types = wx.RadioBox(panel, label=_("Type"), choices=list(categories), majorDimension=2)
         layout.Add(self.types, 0, wx.EXPAND | wx.ALL, 8)
         filter_label = wx.StaticText(panel, label=_("Filter &by"))
         layout.Add(filter_label, 0, wx.LEFT, 8)
@@ -57,47 +57,50 @@ class ElementsDialog(wx.Dialog):
         self.items.SetFocus()
 
     def _select_type(self, event=None):
-        try:
-            self.entries = list(self.providers[self.types.GetSelection()][1]())
-        except OFFICE_ERRORS:
-            log.debugWarning("Could not enumerate LibreOffice elements", exc_info=True)
-            self.entries = []
+        request = self.request = object()
+        self.entries = []
+        self.loading = True
+        self.failed = False
+        self._apply_filter()
+        self.load(self.types.GetSelection(), lambda: self.request is request, self._loaded)
+
+    def _loaded(self, entries):
+        self.entries = entries or []
+        self.loading = False
+        self.failed = entries is None
         self._apply_filter()
 
     def _apply_filter(self, event=None):
         query = self.filter.GetValue().casefold().strip()
-        self.filtered = [entry for entry in self.entries if query in entry.label.casefold()]
-        self.items.Set([entry.label for entry in self.filtered])
+        self.filtered = [index for index, label in enumerate(self.entries) if query in label.casefold()]
+        self.items.Set([self.entries[index] for index in self.filtered])
         self.ok.Enable(bool(self.filtered))
-        self.status.SetLabel("" if self.filtered else _("No matching elements."))
+        if self.loading:
+            self.status.SetLabel(_("Loading elements…"))
+        elif self.failed:
+            self.status.SetLabel(_("Could not read this LibreOffice view."))
+        else:
+            self.status.SetLabel("" if self.filtered else _("No matching elements."))
         if self.filtered:
             self.items.SetSelection(0)
 
-    def get_entry(self):
+    def selection(self):
         selection = self.items.GetSelection()
-        return self.filtered[selection] if selection != wx.NOT_FOUND else None
+        if selection != wx.NOT_FOUND:
+            return self.types.GetSelection(), self.filtered[selection]
 
 
-def show_elements(title, providers):
-    wx.CallAfter(_show_elements, title, providers)
-
-
-def _show_elements(title, providers):
-    gui.mainFrame.prePopup()
-    dialog = None
-    entry = None
+def show_elements(title, categories, load, finish):
+    frame = gui.mainFrame
+    frame.prePopup()
+    selection = None
     try:
-        dialog = ElementsDialog(title, providers)
-        if dialog.ShowModal() == wx.ID_OK:
-            entry = dialog.get_entry()
+        with ElementsDialog(title, categories, load) as dialog:
+            try:
+                if dialog.ShowModal() == wx.ID_OK:
+                    selection = dialog.selection()
+            finally:
+                dialog.request = None
     finally:
-        if dialog:
-            dialog.Destroy()
-        gui.mainFrame.postPopup()
-    if entry:
-        try:
-            entry.move()
-        except OFFICE_ERRORS:
-            log.debugWarning("Could not move to the LibreOffice element", exc_info=True)
-            ui.message(_("Could not move to this element."))
-
+        frame.postPopup()
+        finish(selection)

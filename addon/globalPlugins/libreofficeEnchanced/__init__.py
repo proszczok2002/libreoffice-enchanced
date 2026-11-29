@@ -14,7 +14,10 @@ from appModules.soffice import SymphonyDocument
 from keyboardHandler import KeyboardInputGesture
 from logHandler import log
 
+from appModules.libreofficeEnchanced.accessOptions import allowed, initialize_access_options
+
 from .menu import ToolsMenu
+from .releaseNotes import ReleaseNotes
 from .updater import Updater
 
 
@@ -24,6 +27,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     def __init__(self):
         super().__init__()
         self._format_request = None
+        access_path = initialize_access_options(globalVars.appArgs.configPath)
+        self._registered = allowed()
+        self._observing_format = allowed("writer", "writerFormatting")
+        if self._registered:
+            self._register_app_module()
+        if self._observing_format:
+            inputCore.decide_executeGesture.register(self._observe_formatting)
+
+        self._updater = self._tools_menu = self._news_timer = None
+        if not globalVars.appArgs.secure and not config.isAppX:
+            addon = addonHandler.getCodeAddon()
+            self._updater = Updater(addon)
+            news = ReleaseNotes(addon)
+            self._tools_menu = ToolsMenu(addon, self._updater, access_path, news)
+            self._updater.start()
+            self._news_timer = core.callLater(1200, news.show_after_update)
+
+    def _register_app_module(self):
         with appModuleHandler._getAppModuleLock:
             for executable in self.executables:
                 appModuleHandler.registerExecutableWithAppModule(executable, "libreofficeEnchanced")
@@ -42,14 +63,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                         if name.startswith("script_")
                         for gesture in method.gestures
                     })
-
-        inputCore.decide_executeGesture.register(self._observe_formatting)
-        self._updater = self._tools_menu = None
-        if not globalVars.appArgs.secure and not config.isAppX:
-            addon = addonHandler.getCodeAddon()
-            self._updater = Updater(addon)
-            self._tools_menu = ToolsMenu(addon, self._updater)
-            self._updater.start()
 
     def _observe_formatting(self, gesture):
         if not isinstance(gesture, KeyboardInputGesture) or gesture.isModifier:
@@ -104,6 +117,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 ui.message(message)
 
     def terminate(self):
+        if self._news_timer is not None:
+            self._news_timer.Stop()
         if self._updater is not None:
             self._updater.close()
         if self._tools_menu is not None:
@@ -111,8 +126,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                 self._tools_menu.close()
             except RuntimeError:
                 log.debugWarning("Could not detach the libreoffice enchanced menu", exc_info=True)
-        inputCore.decide_executeGesture.unregister(self._observe_formatting)
+        if self._observing_format:
+            inputCore.decide_executeGesture.unregister(self._observe_formatting)
         self._format_request = None
-        for executable in self.executables:
-            appModuleHandler.unregisterExecutable(executable)
+        if self._registered:
+            for executable in self.executables:
+                appModuleHandler.unregisterExecutable(executable)
         super().terminate()
