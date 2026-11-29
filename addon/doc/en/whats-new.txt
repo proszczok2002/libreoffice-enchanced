@@ -1,3 +1,3 @@
-Checking for updates
+Updater test
 
-If GitHub rate limits the release API or the connection to the API temporarily fails, the add-on checks the latest stable release page. It uses the SHA-256 from that release to verify the package before handing it to the NVDA installer.
+Version 1.1.5 tests the update from 1.1.4. If these notes opened after an automatic update and an NVDA restart, the test reached the restart step successfully.

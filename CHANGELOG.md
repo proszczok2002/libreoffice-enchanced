@@ -1,5 +1,15 @@
 # Zmiany / Changelog
 
+## 1.1.5
+
+### Polski
+
+- Wydanie kontrolne do sprawdzenia aktualizacji z 1.1.4 na 1.1.5.
+
+### English
+
+- Control release for testing the update from 1.1.4 to 1.1.5.
+
 ## 1.1.4
 
 ### Polski

@@ -1,3 +1,3 @@
-Sprawdzanie aktualizacji
+Próba aktualizatora
 
-Jeżeli GitHub ograniczy dostęp do API lub połączenie z API chwilowo zawiedzie, dodatek sprawdzi wersję na stronie najnowszego stabilnego wydania. Sumę SHA-256 pobierze z tego wydania i zweryfikuje ją przed przekazaniem paczki do instalatora NVDA.
+Wersja 1.1.5 służy do sprawdzenia przejścia z 1.1.4. Jeżeli ten opis otworzył się po automatycznej aktualizacji i restarcie NVDA, próba przeszła od wykrycia wersji do ponownego uruchomienia.
