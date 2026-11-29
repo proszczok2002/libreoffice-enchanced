@@ -6,11 +6,15 @@
 
 - Dodatek używa prywatnego kanału UNO dla kopii LibreOffice z dołączonym Pythonem. Na komputerze testowym usuwa to dziesięciosekundową blokadę aktywacji COM w Calc i Impress z normalnym NVDA i UIAccess.
 - Polecenia i listy elementów pobierają dane poza głównym wątkiem NVDA. Zmiana fokusu unieważnia oczekujące komunikaty z poprzedniego widoku. Listę można zamknąć podczas wczytywania.
+- Calc sprawdza, czy żądanie w tle dotyczy właściwego okna skoroszytu. Po przerwanym odczycie pozostaje na poprzedniej komórce, dzięki czemu można ponowić polecenie.
+- Impress zapamiętuje slajd po odczytaniu treści lub notatek. Nieudana próba pozwala ponowić odczyt i przełączenie notatek.
 
 ### English
 
 - The add-on uses a private UNO channel when LibreOffice bundles Python. On the test computer this resolves the ten-second COM activation stall in Calc and Impress when NVDA runs with UIAccess.
 - Commands and element lists load data outside the NVDA main thread. A focus change invalidates queued announcements from the old view. Element lists can be closed while loading.
+- Calc checks that a background request targets the correct workbook window. If a cell read fails, it preserves the previous position so the command can be retried.
+- Impress records a slide after reading its content or speaker notes. A failed read can be retried, including when switching to notes.
 
 ## 1.1.0
 

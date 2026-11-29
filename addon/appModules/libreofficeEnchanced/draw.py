@@ -118,7 +118,6 @@ class SlideSpeech:
         identity = document.model.getURL(), index, self.notes
         if not force and identity == self.last_slide:
             return
-        self.last_slide = identity
         if self.notes:
             placeholders = {"PageShape", "HeaderShape", "FooterShape", "DateTimeShape", "SlideNumberShape"}
             notes = (
@@ -126,7 +125,7 @@ class SlideSpeech:
                 for shape in shapes_in(page.getNotesPage())
                 if shape.getShapeType().rsplit(".", 1)[-1] not in placeholders
             )
-            return " ".join(filter(None, notes)) or _("No speaker notes.")
+            message = " ".join(filter(None, notes)) or _("No speaker notes.")
         else:
             content = []
             for shape in shapes_in(page):
@@ -138,9 +137,16 @@ class SlideSpeech:
                 elif description := property_value(shape, "Description", ""):
                     content.append(description)
             label = _("Slide {number}, {name}").format(number=index + 1, name=page.getName())
-            return "\n".join([label, *content])
+            message = "\n".join([label, *content])
+        self.last_slide = identity
+        return message
 
     def toggle(self, document):
-        self.notes = not self.notes
-        return (_("Speaker notes") if self.notes else _("Slide content")), self.read(document, force=True)
+        previous = self.notes
+        self.notes = not previous
+        try:
+            return (_("Speaker notes") if self.notes else _("Slide content")), self.read(document, force=True)
+        except Exception:
+            self.notes = previous
+            raise
 

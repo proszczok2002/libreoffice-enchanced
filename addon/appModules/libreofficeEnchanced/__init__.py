@@ -28,6 +28,7 @@ CATEGORY = "libreoffice enchanced"
 TITLE_KIND = re.compile(r"LibreOffice (Writer|Calc|Impress|Draw|Base|Math)\b", re.IGNORECASE)
 FRAME_CLASSES = ("SALFRAME", "SALSUBFRAME", "SALTMPSUBFRAME")
 GRID_ROLES = (controlTypes.Role.TABLECELL, controlTypes.Role.TABLEROWHEADER, controlTypes.Role.TABLECOLUMNHEADER)
+SYSTEM_WIN32 = 1
 DIRECTIONS = {"leftArrow": (-1, 0), "rightArrow": (1, 0), "upArrow": (0, -1), "downArrow": (0, 1)}
 
 
@@ -134,7 +135,7 @@ class AppModule(SofficeAppModule):
         if self.kind == "calc" and self.is_grid and allowed("calc", "calcHeaders") and self.calc.headers:
             request, window = self._focus_request, self.window
             self._submit_view(
-                lambda office: self.calc.header_message(self._current_document(office, "calc"), window),
+                lambda office: self.calc.header_message(self._current_document(office, "calc", window), window),
                 self._speak, current=lambda: self._focus_request is request, quiet=True,
             )
 
@@ -192,10 +193,17 @@ class AppModule(SofficeAppModule):
             self._submit_view(check, report, current=current, quiet=True)
 
     @staticmethod
-    def _current_document(office, kind):
+    def _current_document(office, kind, expected_window=None):
         document = office.current()
         if document.kind != kind:
             raise LookupError("The focused LibreOffice document has changed")
+        if expected_window is not None:
+            container = document.controller.getFrame().getContainerWindow()
+            window = container.getWindowHandle((), SYSTEM_WIN32)
+            if window != expected_window:
+                root = winUser.getAncestor(expected_window, winUser.GA_ROOT)
+                if not root or not window or winUser.getAncestor(window, winUser.GA_ROOT) != root:
+                    raise LookupError("The focused LibreOffice window has changed")
         return document
 
     def _submit_view(self, action, report, *, current=None, quiet=False):
@@ -239,7 +247,8 @@ class AppModule(SofficeAppModule):
         kind, window = self.kind, self.window
 
         def prepare(office):
-            providers = tuple(provider(self._current_document(office, kind)).items())
+            document = self._current_document(office, kind, window if kind == "calc" else None)
+            providers = tuple(provider(document).items())
             office.elements = request, providers, None, []
             return tuple(label for label, _ in providers)
 
@@ -399,7 +408,7 @@ class AppModule(SofficeAppModule):
             self._run(lambda: self._toggle_base(focus, window))
         elif kind == "calc":
             self._submit_view(
-                lambda office: self.calc.toggle_review(self._current_document(office, kind), window),
+                lambda office: self.calc.toggle_review(self._current_document(office, kind, window), window),
                 self._speak_messages,
             )
         elif kind in ("draw", "impress"):
@@ -447,12 +456,12 @@ class AppModule(SofficeAppModule):
             else:
                 ui.message(note or _("No note in this cell."))
 
-        self._submit_view(lambda office: self.calc.note(self._current_document(office, "calc"), window), report)
+        self._submit_view(lambda office: self.calc.note(self._current_document(office, "calc", window), window), report)
 
     def _set_calc_header(self, axis):
         window, clear = self.window, getLastScriptRepeatCount() > 0
         self._submit_view(
-            lambda office: self.calc.set_header(self._current_document(office, "calc"), window, axis, clear),
+            lambda office: self.calc.set_header(self._current_document(office, "calc", window), window, axis, clear),
             self._speak,
         )
 
@@ -469,7 +478,7 @@ class AppModule(SofficeAppModule):
         window = self.window
         if self.kind == "calc":
             self._submit_view(
-                lambda office: self.calc.move(self._current_document(office, "calc"), window, column, row),
+                lambda office: self.calc.move(self._current_document(office, "calc", window), window, column, row),
                 self._speak,
             )
         elif self.base.active(window):

@@ -77,10 +77,10 @@ class CalcAccess:
             except OFFICE_ERRORS:
                 log.debugWarning("Calc could not select the reviewed cell", exc_info=True)
             return (_("Focus mode"),)
-        else:
-            col, row = selected_coordinates(document)
-            self.review = (key, col, row)
-            return _("Browse mode"), self.cell_message(sheet, key, col, row)
+        col, row = selected_coordinates(document)
+        message = self.cell_message(sheet, key, col, row)
+        self.review = (key, col, row)
+        return _("Browse mode"), message
 
     def move(self, document, window, col_change, row_change):
         sheet, key = self._context(document, window)
@@ -95,8 +95,9 @@ class CalcAccess:
         if not (0 <= col < sheet.getColumns().getCount() and 0 <= row < sheet.getRows().getCount()):
             return _("Edge of sheet")
         if reviewing:
+            message = self.cell_message(sheet, key, col, row)
             self.review = (key, col, row)
-            return self.cell_message(sheet, key, col, row)
+            return message
         else:
             cell = self._cell(sheet, col, row)
             if not document.controller.select(cell):
