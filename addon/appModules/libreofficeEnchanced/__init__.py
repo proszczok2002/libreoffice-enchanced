@@ -6,6 +6,7 @@ import api
 import braille
 import controlTypes
 import core
+import inputCore
 import textInfos
 import treeInterceptorHandler
 import ui
@@ -20,8 +21,10 @@ from .accessOptions import allowed
 from .calc import CalcAccess
 from .draw import SlideSpeech, page_element_providers, read_pages, slide_show
 from .editFeedback import (
-    EDIT_ERRORS, MAX_EDIT_TEXT, can_capture_deletion, confirmed_deletion, is_editor,
-    scan_writer_selection, selected_text, selection_summary, speak_deleted, speak_selection,
+    EDIT_ERRORS, EDITOR_ROLES, MAX_EDIT_TEXT, TextSelectionDocument, TextSelectionFeedback,
+    accessible_selection_count,
+    can_capture_deletion, confirmed_deletion, count_selected_characters, is_editor,
+    scan_writer_selection, selected_text, speak_deleted, speak_selection_count,
 )
 from .elements import show_elements
 from .grid import GridAccess
@@ -58,6 +61,7 @@ class AppModule(SofficeAppModule):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._initialize_office_access()
+        inputCore.decide_executeGesture.register(self._check_text_selection_input)
 
     def _initialize_office_access(self):
         self.office_background = OfficeWorker(self.processID)
@@ -65,7 +69,7 @@ class AppModule(SofficeAppModule):
         self._prepared_writer = None
         self._writer_cache_key = None
         self._slide_probe = None
-        self._text_deletion = self._writer_selection = None
+        self._text_deletion = self._text_selection = self._reported_writer_selection = None
         self._view = object()
         self._focus_request = self._slide_read = self._elements_request = None
         self.calc = CalcAccess()
@@ -78,6 +82,8 @@ class AppModule(SofficeAppModule):
         self.in_show = False
 
     def terminate(self):
+        inputCore.decide_executeGesture.unregister(self._check_text_selection_input)
+        self._text_selection = self._reported_writer_selection = None
         self._slide_probe = None
         self._prepared_writer = None
         self._writer_cache_key = None
@@ -87,17 +93,23 @@ class AppModule(SofficeAppModule):
 
     def chooseNVDAObjectOverlayClasses(self, obj, clsList):
         super().chooseNVDAObjectOverlayClasses(obj, clsList)
-        if (
-            allowed("writer")
-            and obj.role in (controlTypes.Role.PARAGRAPH, controlTypes.Role.HEADING)
-            and any(issubclass(cls, SymphonyText) for cls in clsList)
+        if obj.role not in EDITOR_ROLES:
+            return
+        if any(issubclass(cls, SymphonyText) for cls in clsList) and (
+            allowed("writer") or allowed(feature="textEditing")
         ):
             clsList.insert(0, WriterEditingText)
+        elif allowed(feature="textEditing") and is_editor(obj):
+            clsList.insert(0, TextSelectionFeedback)
 
     def event_NVDAObject_init(self, obj):
         super().event_NVDAObject_init(obj)
         if allowed("writer", "writerReading") and is_writer_document(obj):
             obj.treeInterceptorClass = WriterBrowseMode
+        elif allowed(feature="textEditing"):
+            # The built-in soffice app assigns this on its compound-document objects.
+            if vars(obj).get("treeInterceptorClass") is SymphonyDocument:
+                obj.treeInterceptorClass = TextSelectionDocument
 
     def event_gainFocus(self, obj, nextHandler):
         previous = self.window, self.kind, self.is_grid
@@ -147,7 +159,7 @@ class AppModule(SofficeAppModule):
             )
 
     def event_appModule_loseFocus(self):
-        self._text_deletion = self._writer_selection = None
+        self._text_deletion = self._text_selection = self._reported_writer_selection = None
         self._view = object()
         self._slide_probe = self._slide_read = None
         handler = getattr(super(), "event_appModule_loseFocus", None)
@@ -315,19 +327,16 @@ class AppModule(SofficeAppModule):
         name = bound.__name__
         kind = self.kind
         grid = kind in ("calc", "base") and self.is_grid
-        if name in ("script_officeDeleteText", "script_officeSelectWriterText"):
+        if name == "script_officeSelectText":
             try:
-                focus = self._editing_feedback_focus()
-                if focus is None:
-                    return None
-                if name == "script_officeSelectWriterText" and not (
-                    self.kind == "writer" and isinstance(focus, WriterEditingText)
-                    and self.editing_writer(self.window) and (focus.flowsFrom or focus.flowsTo)
-                ):
-                    return None
+                return bound if self._selection_feedback_focus() is not None else None
             except EDIT_ERRORS:
                 return None
-            return bound
+        if name == "script_officeDeleteText":
+            try:
+                return bound if self._editing_feedback_focus() is not None else None
+            except EDIT_ERRORS:
+                return None
         if name == "script_readWriter":
             return bound if allowed("writer", "writerReading") and self.editing_writer(self.window) else None
         if name == "script_officeBrowse":
@@ -433,50 +442,104 @@ class AppModule(SofficeAppModule):
         gesture.send()
         core.callLater(25, finish)
 
-    def cancel_writer_selection(self):
-        self._writer_selection = None
+    def _check_text_selection_input(self, gesture):
+        if isinstance(gesture, KeyboardInputGesture) and not gesture.isModifier:
+            self._text_selection = self._reported_writer_selection = None
+        return True
 
-    def writer_selection_pending(self, window):
-        return self._writer_selection is not None and self._writer_selection[0] == window
+    def _is_writer_selection(self, focus):
+        return self.kind == "writer" and self.writer_root is not None and isinstance(focus, WriterEditingText)
+
+    def _selection_feedback_focus(self):
+        focus = api.getFocusObject()
+        if self._is_writer_selection(focus):
+            return self._writer_selection_focus()
+        return self._editing_feedback_focus() if isinstance(focus, TextSelectionFeedback) else None
+
+    def _writer_selection_focus(self):
+        focus = api.getFocusObject()
+        if (
+            self.kind != "writer" or self.writer_root is None or not allowed("writer", "textEditing")
+            or not isinstance(focus, WriterEditingText) or focus.appModule is not self
+            or focus.windowHandle != self.window or controlTypes.State.PROTECTED in focus.states
+        ):
+            return None
+        mode = focus.treeInterceptor
+        return None if isinstance(mode, WriterBrowseMode) and not mode.passThrough else focus
+
+    def text_selection_pending(self, window, *, include_reported=False):
+        request = self._text_selection
+        if include_reported and request is None:
+            request = self._reported_writer_selection
+        return request is not None and request[0] == window
+
+    def _release_reported_writer_selection(self, request):
+        if self._reported_writer_selection is request:
+            self._reported_writer_selection = None
 
     @script(gesture="kb:control+a")
-    def script_officeSelectWriterText(self, gesture):
-        window = self.window
-        request = (window, object())
-        self._writer_selection = request
+    def script_officeSelectText(self, gesture):
+        focus = self._selection_feedback_focus()
+        if focus is None:
+            gesture.send()
+            return
+        request = (focus.windowHandle, object())
+        self._text_selection = request
         gesture.send()
-        core.callLater(45, self._fetch_writer_selection, request)
-        core.callLater(150, self._scan_writer_selection, request)
-        core.callLater(20000, self._report_writer_selection, request, None)
+        if self._is_writer_selection(focus):
+            core.callLater(45, self._fetch_writer_selection, request)
+            core.callLater(150, self._scan_writer_selection, request)
+            core.callLater(20000, self._report_writer_selection, request, None)
+        else:
+            core.callLater(45, self._count_editor_selection, request, focus)
+
+    def _count_editor_selection(self, request, focus, attempt=0):
+        if self._text_selection is not request:
+            return
+        try:
+            current = self._selection_feedback_focus()
+            if current is None or current != focus or current.windowHandle != request[0]:
+                self._text_selection = None
+                return
+            count = accessible_selection_count(current)
+        except EDIT_ERRORS:
+            count = None
+        if count is not None:
+            self._text_selection = None
+            speak_selection_count(count)
+        elif attempt < 10:
+            core.callLater(30, self._count_editor_selection, request, focus, attempt + 1)
+        else:
+            self._text_selection = None
 
     def _fetch_writer_selection(self, request):
         window, _token = request
 
         def read(office):
             document = self._current_document(office, "writer", window)
-            return selection_summary(document.controller.getViewCursor().getString())
+            return count_selected_characters(document.controller.getViewCursor().getString())
 
         self._submit_view(
-            read, lambda summary: self._report_writer_selection(request, summary),
-            current=lambda: self._writer_selection is request, quiet=True,
+            read, lambda count: self._report_writer_selection(request, count),
+            current=lambda: self._text_selection is request, quiet=True,
         )
 
     def _scan_writer_selection(self, request):
-        if self._writer_selection is not request:
+        if self._text_selection is not request:
             return
-        focus = self._editing_feedback_focus()
+        focus = self._writer_selection_focus()
         if focus is None or focus.windowHandle != request[0]:
             return
         paragraphs = scan_writer_selection(focus)
 
         def step():
-            if self._writer_selection is not request:
+            if self._text_selection is not request:
                 return
             try:
                 for _index in range(4):
                     next(paragraphs)
             except StopIteration as done:
-                if done.value:
+                if done.value is not None:
                     self._report_writer_selection(request, done.value)
                 return
             except EDIT_ERRORS:
@@ -485,22 +548,34 @@ class AppModule(SofficeAppModule):
 
         step()
 
-    def _report_writer_selection(self, request, summary):
-        if self._writer_selection is not request:
-            return
-        self._writer_selection = None
-        focus = self._editing_feedback_focus()
-        if focus is None or focus.windowHandle != request[0] or not self.editing_writer(request[0]):
+    def _report_writer_selection(self, request, count):
+        if self._text_selection is not request:
             return
         try:
+            focus = self._writer_selection_focus()
+            if focus is None or focus.windowHandle != request[0]:
+                self._text_selection = None
+                return
+            if count is not None and count > 0:
+                self._text_selection = None
+                # Writer can publish selection focus and state events after UNO replies.
+                self._reported_writer_selection = request
+                core.callLater(1500, self._release_reported_writer_selection, request)
+                speak_selection_count(count)
+                return
+
             local = selected_text(focus)
-        except EDIT_ERRORS:
-            return
-        if local:
-            if summary and summary[0]:
-                speak_selection(summary)
-            else:
+            if count == 0:
+                if not local and focus.IAccessibleTextObject.nCharacters == 0 and not (focus.flowsFrom or focus.flowsTo):
+                    self._text_selection = None
+                    speak_selection_count(0)
+                return
+            self._text_selection = None
+            if local:
                 ui.message(_("Text selected"))
+        except EDIT_ERRORS:
+            if count is None:
+                self._text_selection = None
 
     def editing_writer(self, window):
         if self.writer_root is None or self.window != window:
@@ -524,7 +599,7 @@ class AppModule(SofficeAppModule):
             root.treeInterceptorClass = WriterBrowseMode
             interceptor = treeInterceptorHandler.update(root, force=True)
         else:
-            if type(active) is not SymphonyDocument or active.rootNVDAObject != root:
+            if type(active) not in (SymphonyDocument, TextSelectionDocument) or active.rootNVDAObject != root:
                 raise LookupError("Another component manages this accessible document")
             # Prepare the replacement before retiring the native interceptor.
             interceptor = WriterBrowseMode(root)

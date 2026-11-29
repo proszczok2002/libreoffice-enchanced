@@ -12,7 +12,14 @@ from urllib.request import url2pathname
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "addon/appModules/libreofficeEnchanced/writerModel.py"
+APP_MODULE_SOURCE = SOURCE.with_name("__init__.py")
 
+
+def record_script_binding(**kwargs):
+    def decorate(method):
+        method.test_gesture = kwargs.get("gesture")
+        return method
+    return decorate
 
 def writer_class(name, namespace):
     # Stub NVDA and UNO dependencies while running the actual controller logic.
@@ -63,6 +70,8 @@ class WriterAsyncTests(unittest.TestCase):
         self.callbacks = deque()
         self.focus = SimpleNamespace(treeInterceptor=None)
         self.spoken = Mock()
+        self.position_all = object()
+        self.count_selection = Mock()
         self.say_all = Mock()
         self.hyperlink = Mock()
         hypertext = Mock()
@@ -93,19 +102,20 @@ class WriterAsyncTests(unittest.TestCase):
             "browseMode": SimpleNamespace(reportPassThrough=Mock()),
             "ui": SimpleNamespace(message=self.spoken),
             "log": Mock(),
-            "script": lambda **kwargs: lambda method: method,
+            "script": record_script_binding,
             "sayAll": SimpleNamespace(SayAllHandler=self.say_all, CURSOR=SimpleNamespace(CARET=object())),
             "SymphonyDocumentTextInfo": lambda *_args: native_text,
-            "textInfos": SimpleNamespace(POSITION_CARET=object()),
+            "allowed": lambda *_args: True,
+            "speak_selection_count": self.count_selection,
+            "count_selected_characters": lambda text: len(text) - text.count("\r\n"),
+            "textInfos": SimpleNamespace(POSITION_CARET=object(), POSITION_ALL=self.position_all),
             "IA2": SimpleNamespace(IAccessibleHypertext=object()),
             "OFFICE_ERRORS": (LookupError, OSError),
         }
         self.cache_key = object()
-        self.cancel_selection = Mock()
         module = SimpleNamespace(
             writer_worker=self.worker,
             writer_cache_key=Mock(return_value=self.cache_key),
-            cancel_writer_selection=self.cancel_selection,
         )
         root = SimpleNamespace(appModule=module)
         self.writer = writer_class("WriterBrowseMode", namespace)(root)
@@ -145,7 +155,6 @@ class WriterAsyncTests(unittest.TestCase):
         read = self.worker.jobs.popleft()
 
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:h")))
-        self.cancel_selection.assert_called_once_with()
         # The worker's completion was queued before the cancellation callback.
         read.completed((self.story, 6))
         callback, args = self.callbacks.popleft()
@@ -160,12 +169,91 @@ class WriterAsyncTests(unittest.TestCase):
         read = self.worker.jobs.popleft()
 
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:shift", is_modifier=True)))
-        self.cancel_selection.assert_not_called()
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:nvda+space")))
-        self.cancel_selection.assert_called_once_with()
 
         self.assertTrue(read.is_current())
         self.assertFalse(self.callbacks)
+
+    def test_select_all_preserves_full_virtual_range_and_repeats_its_count(self):
+        self.writer.story = SimpleNamespace(length=14, text="Alpha test\r\nz\n")
+        full = object()
+        self.writer.makeTextInfo = Mock(return_value=full)
+
+        self.writer.script_selectAll(None)
+        self.writer.script_selectAll(None)
+
+        self.assertEqual(self.writer.script_selectAll.test_gesture, "kb:control+a")
+        self.assertEqual(self.writer.script_reload.test_gesture, "kb:NVDA+f5")
+        self.assertIs(self.writer.selection, full)
+        self.writer.makeTextInfo.assert_called_with(self.position_all)
+        self.assertEqual([entry.args for entry in self.count_selection.call_args_list], [(12,), (12,)])
+
+    def test_selection_overlay_wraps_only_a_native_document(self):
+        native_document, selection_document = object(), object()
+
+        class NonDocument:
+            @property
+            def treeInterceptorClass(self):
+                raise NotImplementedError
+
+        class BuiltinApp:
+            def event_NVDAObject_init(self, obj):
+                if not isinstance(obj, NonDocument):
+                    obj.treeInterceptorClass = native_document
+
+        parsed = ast.parse(APP_MODULE_SOURCE.read_text(encoding="utf-8"))
+        app = next(node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "AppModule")
+        app.body = [node for node in app.body if getattr(node, "name", None) == "event_NVDAObject_init"]
+        scope = {
+            "SofficeAppModule": BuiltinApp,
+            "allowed": lambda *_args, **_kwargs: True,
+            "is_writer_document": lambda _obj: False,
+            "SymphonyDocument": native_document,
+            "TextSelectionDocument": selection_document,
+        }
+        exec(compile(ast.Module(body=[app], type_ignores=[]), str(APP_MODULE_SOURCE), "exec"), scope)
+        module = scope["AppModule"]()
+        module.event_NVDAObject_init(NonDocument())
+        document = SimpleNamespace()
+        module.event_NVDAObject_init(document)
+        self.assertIs(document.treeInterceptorClass, selection_document)
+
+    def test_late_writer_events_are_suppressed_in_the_counted_window_until_release(self):
+        parsed = ast.parse(APP_MODULE_SOURCE.read_text(encoding="utf-8"))
+        app = next(node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "AppModule")
+        names = {"text_selection_pending", "_release_reported_writer_selection"}
+        app.body = [node for node in app.body if getattr(node, "name", None) in names]
+        scope = {"SofficeAppModule": object}
+        exec(compile(ast.Module(body=[app], type_ignores=[]), str(APP_MODULE_SOURCE), "exec"), scope)
+        module = scope["AppModule"]()
+        request = (23, object())
+        module._text_selection = None
+        module._reported_writer_selection = request
+
+        self.assertFalse(module.text_selection_pending(23))
+        self.assertTrue(module.text_selection_pending(23, include_reported=True))
+        self.assertFalse(module.text_selection_pending(24, include_reported=True))
+        module._release_reported_writer_selection((23, object()))
+        self.assertTrue(module.text_selection_pending(23, include_reported=True))
+        module._release_reported_writer_selection(request)
+        self.assertFalse(module.text_selection_pending(23, include_reported=True))
+
+    def test_pending_native_select_all_is_canceled_by_the_next_key(self):
+        parsed = ast.parse(APP_MODULE_SOURCE.read_text(encoding="utf-8"))
+        app = next(node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "AppModule")
+        method = next(node for node in app.body if isinstance(node, ast.FunctionDef)
+                      and node.name == "_check_text_selection_input")
+        scope = {"KeyboardInputGesture": KeyboardGesture}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(APP_MODULE_SOURCE), "exec"), scope)
+        check = scope[method.name]
+        marker = object()
+        app_module = SimpleNamespace(_text_selection=marker, _reported_writer_selection=marker)
+        self.assertTrue(check(app_module, KeyboardGesture("kb:shift", is_modifier=True)))
+        self.assertIs(app_module._text_selection, marker)
+        self.assertIs(app_module._reported_writer_selection, marker)
+        self.assertTrue(check(app_module, KeyboardGesture("kb:h")))
+        self.assertIsNone(app_module._text_selection)
+        self.assertIsNone(app_module._reported_writer_selection)
 
     def test_refocusing_does_not_resurrect_a_canceled_browse_load(self):
         self.writer.toggle_mode()

@@ -1,11 +1,10 @@
 """Use confirmed LibreOffice text edits to announce what changed."""
 
-from collections import deque
-
 from controlTypes import Role, State
 import speech
 import textInfos
 import ui
+from appModules.soffice import SymphonyDocument
 
 from .editDelta import removed_text
 from .localization import translate as _
@@ -16,6 +15,47 @@ EDITOR_ROLES = frozenset((Role.EDITABLETEXT, Role.PARAGRAPH, Role.HEADING))
 EDIT_ERRORS = (RuntimeError, NotImplementedError, *OFFICE_ERRORS)
 LONG_TEXT = 512
 MAX_EDIT_TEXT = 65536
+
+
+class TextSelectionFeedback:
+    """Hold native text announcements while the add-on counts Ctrl+A."""
+
+    def detectPossibleSelectionChange(self):
+        if self.appModule.text_selection_pending(self.windowHandle, include_reported=True):
+            initialize = getattr(self, "initAutoSelectDetection", None)
+            if initialize is not None:
+                initialize()
+            return
+        handler = getattr(super(), "detectPossibleSelectionChange", None)
+        if handler is not None:
+            handler()
+
+    def event_stateChange(self):
+        if self.appModule.text_selection_pending(self.windowHandle, include_reported=True) and State.SELECTED in self.states:
+            return
+        super().event_stateChange()
+
+    def _suppress_selection_focus(self):
+        pending = self.appModule.text_selection_pending
+        window = self.windowHandle
+        return pending(window) or (
+            pending(window, include_reported=True) and State.SELECTED in self.states
+        )
+
+    def reportFocus(self):
+        if not self._suppress_selection_focus():
+            super().reportFocus()
+
+
+class TextSelectionDocument(SymphonyDocument):
+    """Suppress native compound-document selection speech during Ctrl+A."""
+
+    def detectPossibleSelectionChange(self):
+        root = self.rootNVDAObject
+        if root.appModule.text_selection_pending(root.windowHandle, include_reported=True):
+            self.initAutoSelectDetection()
+        else:
+            super().detectPossibleSelectionChange()
 
 
 def is_editor(focus):
@@ -68,53 +108,73 @@ def speak_deleted(text):
         ui.message(text.strip())
 
 
-def selection_summary(text):
-    text = text.replace("\r\n", "\n")
-    count = len(text)
-    return count, text if count < LONG_TEXT else ""
+def count_selected_characters(text):
+    return len(text) - text.count("\r\n")
+
+
+def accessible_selection_count(focus):
+    """Count the text editor's complete range, including paragraphs in compound text fields."""
+    paragraphs = (focus,)
+    if focus.role in (Role.PARAGRAPH, Role.HEADING):
+        parent = focus.parent
+        if parent is not None and parent.role in (Role.SHAPE, Role.TEXTFRAME):
+            children = tuple(child for child in parent.children if child.role in (Role.PARAGRAPH, Role.HEADING))
+            if focus in children:
+                paragraphs = children
+    count = len(paragraphs) - 1
+    for paragraph in paragraphs:
+        length = _full_selection_count(paragraph)
+        if length is None:
+            return None
+        count += length
+    return count
+
+
+def _full_selection_count(focus):
+    info = focus.makeTextInfo(textInfos.POSITION_SELECTION)
+    whole = focus.makeTextInfo(textInfos.POSITION_ALL)
+    if info.isCollapsed:
+        return 0 if whole.isCollapsed else None
+    if info.compareEndPoints(whole, "startToStart") or info.compareEndPoints(whole, "endToEnd"):
+        return None
+    return count_selected_characters(info.text)
 
 
 def scan_writer_selection(focus):
-    """Read contiguous selected text across Writer's accessible paragraphs."""
-    count, first = selection_summary(selected_text(focus))
+    """Count a complete selection across Writer's accessible paragraphs."""
+    count = count_selected_characters(selected_text(focus))
     if not count:
         return None
-    parts = deque([first])
-    crossed_paragraph = False
+    linked = crossed_paragraph = False
     for direction in ("flowsFrom", "flowsTo"):
         paragraph = focus
         empty = 0
         while True:
             adjacent = getattr(paragraph, direction)
-            if adjacent is None or adjacent == paragraph or adjacent == focus:
+            if adjacent is None:
+                if empty:
+                    return None
                 break
-            if adjacent.windowHandle != focus.windowHandle:
-                break
+            linked = True
+            if adjacent == paragraph or adjacent == focus or adjacent.windowHandle != focus.windowHandle:
+                return None
             paragraph = adjacent
             yield
-            length, piece = selection_summary(selected_text(paragraph))
+            length = count_selected_characters(selected_text(paragraph))
             if not length:
                 if paragraph.IAccessibleTextObject.nCharacters == 0:
                     empty += 1
                     continue
+                if empty:
+                    return None
                 break
             crossed_paragraph = True
-            breaks = empty + 1
+            count += length + empty + 1
             empty = 0
-            count += length + breaks
-            if count < LONG_TEXT:
-                if direction == "flowsFrom":
-                    parts.appendleft(piece + "\n" * breaks)
-                else:
-                    parts.append("\n" * breaks + piece)
-            elif parts:
-                parts.clear()
-    return (count, "".join(parts)) if crossed_paragraph else None
+    # An isolated paragraph exposes the entire range. In a linked flow, one
+    # visible selection on its own cannot distinguish a partial IA2 result.
+    return count if not linked or crossed_paragraph else None
 
 
-def speak_selection(summary):
-    count, text = summary
-    if text:
-        speech.speakTextSelected(text)
-    elif count:
-        ui.message(_("{count} characters selected").format(count=count))
+def speak_selection_count(count):
+    ui.message(_("{count} characters selected").format(count=count))

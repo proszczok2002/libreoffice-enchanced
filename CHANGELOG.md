@@ -1,5 +1,15 @@
 # Zmiany / Changelog
 
+## 1.1.3
+
+### Polski
+
+- Ctrl+A podaje samą liczbę zaznaczonych znaków w polach edycji tekstu wszystkich sześciu aplikacji. W Writerze działa w trybie fokusu i przeglądania.
+
+### English
+
+- Ctrl+A announces only the character count in text editors across all six applications, including Writer focus and browse modes.
+
 ## 1.1.2
 
 ### Polski

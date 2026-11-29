@@ -44,6 +44,8 @@ Writer wykonuje zwykłe skróty edycji. Dodatek odczytuje wynik `Ctrl+E`, `Ctrl+
 | Base | W widoku danych tabeli `NVDA+Spacja` przełącza czytanie siatki, `Ctrl+Alt+strzałki` przechodzą po komórkach, a `NVDA+F7` otwiera bieżący wiersz do odczytu. |
 | Math | `NVDA+Spacja` lub `NVDA+F7` otwiera tekst źródłowy bieżącej formuły. |
 
+W edytorach tekstu wszystkich sześciu aplikacji `Ctrl+A` podaje liczbę zaznaczonych znaków. W Writerze działa w trybie fokusu i przeglądania. Zaznaczenie można skopiować przez `Ctrl+C`. W siatce Calc `Ctrl+A` zaznacza komórki według zasad arkusza.
+
 ## Centrum dostępności
 
 W menu **NVDA > Narzędzia > libreoffice enchanced > Ustawienia dostępności…** jest karta Ogólne oraz karty Writer, Calc, Impress, Draw, Base i Math. Każdą aplikację można wyłączyć osobno. Na kartach wybierasz także ułatwienia, z których korzystasz. Potwierdź przyciskiem OK i uruchom ponownie NVDA, żeby zastosować zmiany.

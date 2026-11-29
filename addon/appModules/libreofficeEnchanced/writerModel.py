@@ -30,6 +30,8 @@ from speech.speech import getPropertiesSpeech
 from textInfos.offsets import Offsets
 from scriptHandler import script
 
+from .accessOptions import allowed
+from .editFeedback import TextSelectionFeedback, count_selected_characters, speak_selection_count
 from .localization import translate as _
 from .office import OFFICE_ERRORS, OfficeConnection, enumerate_uno, property_value
 from .review import Story, StoryBrowseMode, StoryTextInfo
@@ -393,7 +395,7 @@ class WriterOfficeConnection(OfficeConnection):
         self.writer_documents.pop(token, None)
 
 
-class WriterEditingText(SymphonyText):
+class WriterEditingText(TextSelectionFeedback, SymphonyText):
     """Speak a line when the edit caret moves to a different text object."""
 
     def _edit_speech_owner(self):
@@ -412,13 +414,9 @@ class WriterEditingText(SymphonyText):
     def _speakTextInfoState(self, state):
         self._edit_speech_owner()._writerEditSpeechState = state
 
-    def detectPossibleSelectionChange(self):
-        if self.appModule.writer_selection_pending(self.windowHandle):
-            self.initAutoSelectDetection()
-        else:
-            super().detectPossibleSelectionChange()
-
     def reportFocus(self):
+        if self._suppress_selection_focus():
+            return
         if not self.appModule.editing_writer(self.windowHandle):
             return super().reportFocus()
         if sayAll.SayAllHandler.isRunning():
@@ -427,8 +425,7 @@ class WriterEditingText(SymphonyText):
         try:
             info = self.makeTextInfo(textInfos.POSITION_SELECTION)
             if not info.isCollapsed:
-                if not self.appModule.writer_selection_pending(self.windowHandle):
-                    speech.speakPreselectedText(info.text)
+                speech.speakPreselectedText(info.text)
                 return
             info.expand(textInfos.UNIT_LINE)
             reason = controlTypes.OutputReason.CARET
@@ -494,8 +491,6 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
             self._release_snapshot(token)
 
     def _check_pending_browse(self, gesture):
-        if isinstance(gesture, KeyboardInputGesture) and not gesture.isModifier:
-            self.rootNVDAObject.appModule.cancel_writer_selection()
         request = self._load_request
         if (
             request is not None
@@ -723,6 +718,14 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
     @script(description=_("Move to the previous link"), gesture="kb:shift+tab")
     def script_shiftTab(self, gesture):
         self._quickNavScript(gesture, "link", "previous", _("No previous link"), readUnit=None)
+
+    @script(gesture="kb:control+a")
+    def script_selectAll(self, gesture):
+        if self.story is None or not allowed("writer", "textEditing"):
+            return super().script_selectAll(gesture)
+        self.selection = self.makeTextInfo(textInfos.POSITION_ALL)
+        # The virtual story ends with an artificial line separator.
+        speak_selection_count(max(0, count_selected_characters(self.story.text) - 1))
 
     @script(description=_("Reload the LibreOffice document in browse mode"), gesture="kb:NVDA+f5")
     def script_reload(self, gesture):

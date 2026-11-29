@@ -44,6 +44,8 @@ Writer handles the usual editing gestures. The add-on reports the result of `Ctr
 | Base | In a table data view, `NVDA+Space` toggles grid review, `Ctrl+Alt+Arrow keys` move through cells and `NVDA+F7` opens the current row for reading. |
 | Math | `NVDA+Space` or `NVDA+F7` opens the source of the current formula as text. |
 
+In the text editors of all six applications, `Ctrl+A` reports the selected character count. In Writer it works in focus and browse mode. Use `Ctrl+C` to copy the selection. In the Calc grid, `Ctrl+A` selects cells according to the spreadsheet's usual rules.
+
 ## Accessibility Center
 
 Open **NVDA > Tools > libreoffice enchanced > Accessibility settings…**. The General tab controls all enhancements and automatic release notes. The Writer, Calc, Impress, Draw, Base and Math tabs let you disable individual application modules and choose the features you use. Choose OK and restart NVDA to apply the changes.
