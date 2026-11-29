@@ -412,6 +412,12 @@ class WriterEditingText(SymphonyText):
     def _speakTextInfoState(self, state):
         self._edit_speech_owner()._writerEditSpeechState = state
 
+    def detectPossibleSelectionChange(self):
+        if self.appModule.writer_selection_pending(self.windowHandle):
+            self.initAutoSelectDetection()
+        else:
+            super().detectPossibleSelectionChange()
+
     def reportFocus(self):
         if not self.appModule.editing_writer(self.windowHandle):
             return super().reportFocus()
@@ -421,7 +427,8 @@ class WriterEditingText(SymphonyText):
         try:
             info = self.makeTextInfo(textInfos.POSITION_SELECTION)
             if not info.isCollapsed:
-                speech.speakPreselectedText(info.text)
+                if not self.appModule.writer_selection_pending(self.windowHandle):
+                    speech.speakPreselectedText(info.text)
                 return
             info.expand(textInfos.UNIT_LINE)
             reason = controlTypes.OutputReason.CARET
@@ -487,6 +494,8 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
             self._release_snapshot(token)
 
     def _check_pending_browse(self, gesture):
+        if isinstance(gesture, KeyboardInputGesture) and not gesture.isModifier:
+            self.rootNVDAObject.appModule.cancel_writer_selection()
         request = self._load_request
         if (
             request is not None

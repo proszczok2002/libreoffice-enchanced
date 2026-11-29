@@ -3,8 +3,10 @@
 import re
 
 import api
+import braille
 import controlTypes
 import core
+import textInfos
 import treeInterceptorHandler
 import ui
 import winUser
@@ -17,6 +19,10 @@ from scriptHandler import getLastScriptRepeatCount, script
 from .accessOptions import allowed
 from .calc import CalcAccess
 from .draw import SlideSpeech, page_element_providers, read_pages, slide_show
+from .editFeedback import (
+    EDIT_ERRORS, MAX_EDIT_TEXT, can_capture_deletion, confirmed_deletion, is_editor,
+    scan_writer_selection, selected_text, selection_summary, speak_deleted, speak_selection,
+)
 from .elements import show_elements
 from .grid import GridAccess
 from .localization import translate as _
@@ -59,6 +65,7 @@ class AppModule(SofficeAppModule):
         self._prepared_writer = None
         self._writer_cache_key = None
         self._slide_probe = None
+        self._text_deletion = self._writer_selection = None
         self._view = object()
         self._focus_request = self._slide_read = self._elements_request = None
         self.calc = CalcAccess()
@@ -140,6 +147,7 @@ class AppModule(SofficeAppModule):
             )
 
     def event_appModule_loseFocus(self):
+        self._text_deletion = self._writer_selection = None
         self._view = object()
         self._slide_probe = self._slide_read = None
         handler = getattr(super(), "event_appModule_loseFocus", None)
@@ -307,6 +315,19 @@ class AppModule(SofficeAppModule):
         name = bound.__name__
         kind = self.kind
         grid = kind in ("calc", "base") and self.is_grid
+        if name in ("script_officeDeleteText", "script_officeSelectWriterText"):
+            try:
+                focus = self._editing_feedback_focus()
+                if focus is None:
+                    return None
+                if name == "script_officeSelectWriterText" and not (
+                    self.kind == "writer" and isinstance(focus, WriterEditingText)
+                    and self.editing_writer(self.window) and (focus.flowsFrom or focus.flowsTo)
+                ):
+                    return None
+            except EDIT_ERRORS:
+                return None
+            return bound
         if name == "script_readWriter":
             return bound if allowed("writer", "writerReading") and self.editing_writer(self.window) else None
         if name == "script_officeBrowse":
@@ -343,6 +364,143 @@ class AppModule(SofficeAppModule):
         except OFFICE_ERRORS:
             log.debugWarning("Could not access the current LibreOffice view", exc_info=True)
             ui.message(_("Could not read this LibreOffice view."))
+
+    def _editing_feedback_focus(self):
+        focus = api.getFocusObject()
+        if focus is None or focus.appModule is not self or self.in_show or not is_editor(focus):
+            return None
+        kind = self.kind
+        if kind is None:
+            owner = winUser.getAncestor(focus.windowHandle, winUser.GA_ROOTOWNER)
+            kind = window_kind(owner) if owner else None
+        if kind is None or not allowed(kind, "textEditing"):
+            return None
+        interceptor = focus.treeInterceptor
+        if isinstance(interceptor, WriterBrowseMode) and not interceptor.passThrough:
+            return None
+        return focus
+
+    @script(gestures=[
+        "kb:delete", "kb:numpadDelete", "kb:control+delete", "kb:control+numpadDelete",
+        "kb:backspace", "kb:control+backspace",
+    ])
+    def script_officeDeleteText(self, gesture):
+        focus = self._editing_feedback_focus()
+        if focus is None:
+            gesture.send()
+            return
+        try:
+            backward = gesture.mainKeyName.casefold() == "backspace"
+            before = (
+                focus.makeTextInfo(textInfos.POSITION_ALL).text
+                if can_capture_deletion(focus, backward)
+                else ""
+            )
+        except EDIT_ERRORS:
+            before = ""
+        if not before or len(before) > MAX_EDIT_TEXT:
+            native = focus.getScript(gesture)
+            if native is None:
+                gesture.send()
+            else:
+                native(gesture)
+            return
+
+        previous = self._text_deletion
+        if previous is not None:
+            previous(False)
+        window = focus.windowHandle
+
+        def finish(retry=True, attempt=0):
+            if self._text_deletion is not finish:
+                return
+            try:
+                current = self._editing_feedback_focus()
+                if current is not None and current == focus and current.windowHandle == window:
+                    after = current.makeTextInfo(textInfos.POSITION_ALL).text
+                    if after == before and retry and attempt < 6:
+                        core.callLater(25, finish, True, attempt + 1)
+                        return
+                    removed = confirmed_deletion(current, before, after)
+                    if removed:
+                        speak_deleted(removed)
+                        braille.handler.handleCaretMove(current)
+            except EDIT_ERRORS:
+                pass
+            self._text_deletion = None
+
+        self._text_deletion = finish
+        gesture.send()
+        core.callLater(25, finish)
+
+    def cancel_writer_selection(self):
+        self._writer_selection = None
+
+    def writer_selection_pending(self, window):
+        return self._writer_selection is not None and self._writer_selection[0] == window
+
+    @script(gesture="kb:control+a")
+    def script_officeSelectWriterText(self, gesture):
+        window = self.window
+        request = (window, object())
+        self._writer_selection = request
+        gesture.send()
+        core.callLater(45, self._fetch_writer_selection, request)
+        core.callLater(150, self._scan_writer_selection, request)
+        core.callLater(20000, self._report_writer_selection, request, None)
+
+    def _fetch_writer_selection(self, request):
+        window, _token = request
+
+        def read(office):
+            document = self._current_document(office, "writer", window)
+            return selection_summary(document.controller.getViewCursor().getString())
+
+        self._submit_view(
+            read, lambda summary: self._report_writer_selection(request, summary),
+            current=lambda: self._writer_selection is request, quiet=True,
+        )
+
+    def _scan_writer_selection(self, request):
+        if self._writer_selection is not request:
+            return
+        focus = self._editing_feedback_focus()
+        if focus is None or focus.windowHandle != request[0]:
+            return
+        paragraphs = scan_writer_selection(focus)
+
+        def step():
+            if self._writer_selection is not request:
+                return
+            try:
+                for _index in range(4):
+                    next(paragraphs)
+            except StopIteration as done:
+                if done.value:
+                    self._report_writer_selection(request, done.value)
+                return
+            except EDIT_ERRORS:
+                return
+            core.callLater(1, step)
+
+        step()
+
+    def _report_writer_selection(self, request, summary):
+        if self._writer_selection is not request:
+            return
+        self._writer_selection = None
+        focus = self._editing_feedback_focus()
+        if focus is None or focus.windowHandle != request[0] or not self.editing_writer(request[0]):
+            return
+        try:
+            local = selected_text(focus)
+        except EDIT_ERRORS:
+            return
+        if local:
+            if summary and summary[0]:
+                speak_selection(summary)
+            else:
+                ui.message(_("Text selected"))
 
     def editing_writer(self, window):
         if self.writer_root is None or self.window != window:

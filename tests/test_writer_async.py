@@ -101,7 +101,12 @@ class WriterAsyncTests(unittest.TestCase):
             "OFFICE_ERRORS": (LookupError, OSError),
         }
         self.cache_key = object()
-        module = SimpleNamespace(writer_worker=self.worker, writer_cache_key=Mock(return_value=self.cache_key))
+        self.cancel_selection = Mock()
+        module = SimpleNamespace(
+            writer_worker=self.worker,
+            writer_cache_key=Mock(return_value=self.cache_key),
+            cancel_writer_selection=self.cancel_selection,
+        )
         root = SimpleNamespace(appModule=module)
         self.writer = writer_class("WriterBrowseMode", namespace)(root)
         self.focus.treeInterceptor = self.writer
@@ -140,6 +145,7 @@ class WriterAsyncTests(unittest.TestCase):
         read = self.worker.jobs.popleft()
 
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:h")))
+        self.cancel_selection.assert_called_once_with()
         # The worker's completion was queued before the cancellation callback.
         read.completed((self.story, 6))
         callback, args = self.callbacks.popleft()
@@ -154,7 +160,9 @@ class WriterAsyncTests(unittest.TestCase):
         read = self.worker.jobs.popleft()
 
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:shift", is_modifier=True)))
+        self.cancel_selection.assert_not_called()
         self.assertTrue(self.writer._check_pending_browse(KeyboardGesture("kb:nvda+space")))
+        self.cancel_selection.assert_called_once_with()
 
         self.assertTrue(read.is_current())
         self.assertFalse(self.callbacks)

@@ -1,4 +1,8 @@
 {
+  "Text selected": "Tekst zaznaczony",
+  "Announce text selection and deletion": "Oznajmiaj zaznaczanie i usuwanie tekstu",
+  "{count} characters deleted": "Liczba usuniętych znaków {count}",
+  "{count} characters selected": "Liczba zaznaczonych znaków {count}",
   "&Links": "&Łącza",
   "&Headings": "&Nagłówki",
   "&Tables": "&Tabele",

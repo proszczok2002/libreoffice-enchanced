@@ -14,6 +14,7 @@ SECTIONS = (
     ("general", _("General"), (
         ("enabled", _("Enable LibreOffice accessibility enhancements")),
         ("showNews", _("Show what is new after updating the add-on")),
+        ("textEditing", _("Announce text selection and deletion")),
     )),
     ("writer", "Writer", (
         ("writerReading", _("Browse mode and continuous reading")),

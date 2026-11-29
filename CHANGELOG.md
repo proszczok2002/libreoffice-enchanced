@@ -1,5 +1,19 @@
 # Zmiany / Changelog
 
+## 1.1.2
+
+### Polski
+
+- Odczyt faktycznie usuniętego znaku lub słowa w polach tekstowych Writer, Calc, Impress, Draw, Base i Math.
+- Zaznaczenie wielu akapitów w Writerze podaje całkowitą liczbę znaków, gdy tekst jest długi.
+- Przełącznik tych komunikatów na karcie Ogólne w Centrum dostępności.
+
+### English
+
+- Announce the character or word that was actually removed in text editors across Writer, Calc, Impress, Draw, Base and Math.
+- Long selections spanning multiple Writer paragraphs report the complete character count.
+- The General tab in Accessibility Center controls these announcements.
+
 ## 1.1.1
 
 ### Polski

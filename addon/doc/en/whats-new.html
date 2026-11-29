@@ -1,25 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>What is new in libreoffice enchanced 1.1.1</title></head>
+<head><meta charset="utf-8"><title>What is new in libreoffice enchanced 1.1.2</title></head>
 <body>
-<h1>What is new in libreoffice enchanced 1.1.1</h1>
-<p>This release adds an accessibility center for all six LibreOffice applications. Each application has a settings tab where you can choose the features you use.</p>
-<h2>Responsive LibreOffice navigation</h2>
-<p>Reading cells, slides and element lists runs in the background. Waiting for LibreOffice data leaves the NVDA main thread available. When LibreOffice bundles Python, the add-on uses a private UNO channel to the focused instance. This avoids the approximately ten-second COM activation stall observed in Calc and Impress with standard NVDA.</p>
-<h2>Open the settings</h2>
-<p>Press <kbd>NVDA+N</kbd> and choose <strong>Tools → libreoffice enchanced → Accessibility settings…</strong>. Use the arrow keys to change tabs, <kbd>Tab</kbd> to reach the controls, and <kbd>Space</kbd> to toggle a checkbox. Choose <strong>OK</strong>, then restart NVDA. <strong>Cancel</strong> discards edits. <strong>Restore accessibility defaults</strong> resets the choices in the dialog.</p>
-<h2>Choose the features you use</h2>
-<ul>
-<li>General. Toggle accessibility enhancements across the suite and choose whether to open these notes after an update.</li>
-<li>Writer. Choose browse mode and Say All, background document preparation, and announcements for formatting shortcuts.</li>
-<li>Calc. Choose cell reading, row and column headers, the elements list, and cell notes.</li>
-<li>Impress. Choose the slide preview, slide and object list, slide show announcements, and speaker notes.</li>
-<li>Draw. Choose drawing previews and the list of pages and objects.</li>
-<li>Base. Choose navigation through the data grid and reading the current row.</li>
-<li>Math. The application switch controls the add-on's formula source reading.</li>
-</ul>
-<p>Turning off an application module restores standard NVDA and LibreOffice behavior for that application. Your existing features start enabled when you upgrade.</p>
-<h2>Release notes and language</h2>
-<p>NVDA opens the notes for the installed version once after an update and restart. To read them again, choose <strong>Updates → What is new in this version</strong>. The notes are bundled and available offline. The add-on and notes are in Polish on Polish Windows and in English for other display languages.</p>
+<h1>What is new in libreoffice enchanced 1.1.2</h1>
+<h2>Text selection and deletion</h2>
+<p>In a text editor, <kbd>Ctrl+A</kbd> selects the text. NVDA reads a short selection and gives a character count for a long one. In Writer the count covers selections across paragraphs and counts each paragraph break once.</p>
+<p><kbd>Delete</kbd> and <kbd>Backspace</kbd> announce the removed character. Hold <kbd>Ctrl</kbd> to hear the removed word. This applies to document text, a Calc cell in edit mode, Impress and Draw text boxes, the Base SQL field and the Math Commands editor. Each application keeps its own shortcuts for selecting cells, objects and records.</p>
+<p>To disable the add-on announcements, clear <strong>Announce text selection and deletion</strong> on the <strong>General</strong> tab. Confirm your changes and restart NVDA.</p>
+<p>Open Accessibility Center from <strong>NVDA+N → Tools → libreoffice enchanced → Accessibility settings…</strong>.</p>
 </body>
 </html>
