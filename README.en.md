@@ -56,7 +56,7 @@ After an update and restart, NVDA opens the bundled release notes for the instal
 
 Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 
-- **Updates** offers **Check now…**, **Update settings…** and **Open latest release on GitHub**. That command opens the release in your browser. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available. The Windows warning sound accompanies the update offer and restart messages. The information sound plays on manual checks, up-to-date results, download starts and messages about operations already running.
+- **Updates** offers **Check now…**, **Update settings…** and **Open latest release on GitHub**. That command opens the release in your browser. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available. The Windows warning sound accompanies the update offer and restart messages. A manual check with no update plays one sound with the message “No updates available. You have the latest version.”. The information sound also accompanies a download starting or a message about an operation already running.
 - When a new version is available, NVDA reports the version and asks before downloading and installing. After confirmation, the add-on downloads the package, checks its size and SHA-256, and hands it to NVDA. NVDA offers to restart after staging the update.
 - **Add-on website** opens this repository. The same URL is in the metadata used by **Open add-on website** in the NVDA Add-on Store. **User guide** opens the bundled help.
 - **Support and contact** offers PayPal, Revolut, the author website and the repository issue tracker. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Proszczok's website](https://proszczok.pl/) · [Report an issue](https://github.com/proszczok2002/libreoffice-enchanced/issues)
@@ -75,7 +75,7 @@ UNO commands are processed on a worker thread. This covers Writer document prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.7.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.8.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

@@ -19,8 +19,8 @@ class UpdateWarningSoundTest(unittest.TestCase):
         self.dialog = MagicMock()
         self.dialog.GetWindowStyleFlag.return_value = 0
         self.dialog.ShowModal.side_effect = lambda: self.events.append("prompt") or "no"
-        constructor = MagicMock()
-        constructor.return_value.__enter__.return_value = self.dialog
+        self.constructor = MagicMock()
+        self.constructor.return_value.__enter__.return_value = self.dialog
         self.beep = Mock(side_effect=lambda sound: self.events.append(("sound", sound)))
         self.log = Mock()
         self.install = ModuleType("addonStore.install")
@@ -40,7 +40,7 @@ class UpdateWarningSoundTest(unittest.TestCase):
             "DefaultButtonSet": SimpleNamespace(YES_NO=SimpleNamespace(value=("yes", "no"))),
             "DefaultButton": SimpleNamespace(OK=SimpleNamespace(value="ok")),
             "ReturnCode": SimpleNamespace(YES="yes", NO="no"),
-            "MessageDialog": constructor,
+            "MessageDialog": self.constructor,
             "winsound": SimpleNamespace(MessageBeep=self.beep, MB_ICONEXCLAMATION=48, MB_ICONASTERISK=64),
             "ui": SimpleNamespace(message=lambda text: self.events.append(text)),
             "wx": SimpleNamespace(STAY_ON_TOP=1, CallAfter=Mock()),
@@ -69,13 +69,13 @@ class UpdateWarningSoundTest(unittest.TestCase):
         self.assertEqual(self.events, [("sound", 48), "prompt"])
         self.dialog.setDefaultFocus.assert_called_once_with("no")
 
-    def test_manual_check_and_no_update_play_information(self):
+    def test_manual_check_plays_one_sound_at_the_up_to_date_result(self):
         self.updater._busy = False
         self.updater.check(manual=True)
+        self.assertEqual(self.events, [])
         self.updater._checked(None, False, True)
-        self.assertEqual(self.events, [
-            ("sound", 64), "Checking for updates on GitHub.", ("sound", 64), "prompt",
-        ])
+        self.assertEqual(self.events, [("sound", 64), "prompt"])
+        self.assertEqual(self.constructor.call_args.args[1], "No updates available. You have the latest version.")
         self.updater._run.assert_called_once()
 
     def test_automatic_check_is_silent_when_current_or_offer_is_suppressed(self):

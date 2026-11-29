@@ -1,5 +1,15 @@
 # Zmiany / Changelog
 
+## 1.1.8
+
+### Polski
+
+- Ręczne sprawdzenie bez nowej wersji kończy się jednym sygnałem i komunikatem „Brak dostępnych aktualizacji. Masz najnowszą wersję.”.
+
+### English
+
+- A manual check with no update ends with one sound and the message “No updates available. You have the latest version.”.
+
 ## 1.1.7
 
 ### Polski

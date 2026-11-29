@@ -57,7 +57,7 @@ Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji 
 Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 - W **Aktualizacje** są **Sprawdź teraz…**, **Ustawienia aktualizacji…** oraz **Otwórz najnowsze wydanie na GitHubie**. Ta pozycja otwiera GitHuba w przeglądarce. Domyślnie dodatek sprawdza około 10 sekund po starcie NVDA i co 60 minut. Pole startu działa osobno, a odstęp `0` wyłącza sprawdzanie okresowe. Ręczne sprawdzanie jest dostępne cały czas.
-- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Dźwięk ostrzeżenia Windows towarzyszy ofercie i komunikatom o restarcie. Dźwięk informacji sygnalizuje ręczne sprawdzanie, brak aktualizacji, rozpoczęcie pobierania i komunikat o trwającej operacji. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
+- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Dźwięk ostrzeżenia Windows towarzyszy ofercie i komunikatom o restarcie. Ręczne sprawdzenie bez nowej wersji daje jeden dźwięk oraz komunikat „Brak dostępnych aktualizacji. Masz najnowszą wersję.”. Dźwięk informacji sygnalizuje też rozpoczęcie pobierania i trwającą operację. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
 - **Strona dodatku** prowadzi do tego repozytorium. Ten sam adres jest zapisany w metadanych używanych przez opcję **Otwórz stronę dodatku** w Sklepie NVDA. **Instrukcja** otwiera pomoc dołączoną do paczki.
 - W **Wsparcie i kontakt** są PayPal, Revolut, strona autora i zgłoszenia w repozytorium. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Strona Proszczoka](https://proszczok.pl/) · [Zgłoś problem](https://github.com/proszczok2002/libreoffice-enchanced/issues)
 
@@ -73,7 +73,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.7.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.8.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

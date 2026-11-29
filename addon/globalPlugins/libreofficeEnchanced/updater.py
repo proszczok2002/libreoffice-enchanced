@@ -129,9 +129,6 @@ class Updater:
                 ui.message(_("An update operation is already running."))
             return
         self._stop_timer()
-        if manual:
-            _play_update_sound(winsound.MB_ICONASTERISK)
-            ui.message(_("Checking for updates on GitHub."))
         self._run(lambda: latest_update(self._version), lambda update, failed: self._checked(update, failed, manual))
 
     def _run(self, action, completed):
@@ -167,7 +164,7 @@ class Updater:
         if update is None:
             if manual:
                 show_message(
-                    _("You have the latest version ({version}).").format(version=self._version),
+                    _("No updates available. You have the latest version."),
                     _("Updates"),
                     sound=winsound.MB_ICONASTERISK,
                 )
