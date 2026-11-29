@@ -1,13 +1,3 @@
-Zaznaczanie i kasowanie tekstu
+Sprawdzanie aktualizacji
 
-W polach edycji tekstu Writer, Calc, Impress, Draw, Base i Math NVDA podaje samą liczbę zaznaczonych znaków po każdym Ctrl+A. W Writerze działa to zarówno w trybie fokusu, jak i przeglądania. Podział akapitu liczy się jako jeden znak. Zaznaczenie jest dostępne do kopiowania przez Ctrl+C.
-
-Delete i Backspace odczytują usunięty znak. Z klawiszem Ctrl odczytują usunięte słowo. Działa to w tekście dokumentu, w edytowanej komórce Calc, polu tekstowym Impress i Draw, polu SQL Base oraz polu poleceń Math. Każda aplikacja zachowuje swoje skróty zaznaczania komórek, obiektów i rekordów.
-
-Komunikaty dodatku wyłączysz na karcie Ogólne, pole Oznajmiaj zaznaczanie i usuwanie tekstu. Zatwierdź i uruchom ponownie NVDA.
-
-Centrum dostępności otworzysz przez NVDA+N → Narzędzia → libreoffice enchanced → Ustawienia dostępności….
-
-Okno „Co nowego”
-
-Opis zmian otwiera się w polu tylko do odczytu. Czytaj go strzałkami. Naciśnij Tab, aby przejść do przycisków „Skopiuj do schowka” i „Zamknij”.
+Jeżeli GitHub ograniczy dostęp do API lub połączenie z API chwilowo zawiedzie, dodatek sprawdzi wersję na stronie najnowszego stabilnego wydania. Sumę SHA-256 pobierze z tego wydania i zweryfikuje ją przed przekazaniem paczki do instalatora NVDA.

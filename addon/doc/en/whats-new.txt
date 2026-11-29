@@ -1,13 +1,3 @@
-Text selection and deletion
+Checking for updates
 
-In text editors across Writer, Calc, Impress, Draw, Base and Math, each Ctrl+A announces only the number of selected characters. In Writer this works in focus and browse modes. Each paragraph break counts as one character. The selection remains available to copy with Ctrl+C.
-
-Delete and Backspace announce the removed character. Hold Ctrl to hear the removed word. This applies to document text, a Calc cell in edit mode, Impress and Draw text boxes, the Base SQL field and the Math Commands editor. Each application keeps its own shortcuts for selecting cells, objects and records.
-
-To disable the add-on announcements, clear Announce text selection and deletion on the General tab. Confirm your changes and restart NVDA.
-
-Open Accessibility Center from NVDA+N → Tools → libreoffice enchanced → Accessibility settings….
-
-What's new dialog
-
-The release notes open in a read-only text field. Use the arrow keys to read them. Press Tab to reach the Copy to clipboard and Close buttons.
+If GitHub rate limits the release API or the connection to the API temporarily fails, the add-on checks the latest stable release page. It uses the SHA-256 from that release to verify the package before handing it to the NVDA installer.

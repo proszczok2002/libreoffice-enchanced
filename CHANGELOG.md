@@ -1,5 +1,15 @@
 # Zmiany / Changelog
 
+## 1.1.4
+
+### Polski
+
+- Po błędzie limitu GitHuba lub problemie z połączeniem z API aktualizator sprawdza numer wydania na stronie GitHuba. Paczka z tej ścieżki przechodzi weryfikację SHA-256 i manifestu.
+
+### English
+
+- When GitHub rate limits a check or its release API is temporarily unavailable, the updater checks the latest release page. Packages downloaded through this path are checked against SHA-256 and the add-on manifest.
+
 ## 1.1.3
 
 ### Polski

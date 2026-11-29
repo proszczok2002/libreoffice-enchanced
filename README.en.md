@@ -75,7 +75,7 @@ UNO commands are processed on a worker thread. This covers Writer document prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.3.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.4.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

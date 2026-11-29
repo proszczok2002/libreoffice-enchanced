@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 
@@ -101,6 +102,118 @@ class ReleaseSelectionTest(unittest.TestCase):
                 client.latest_update("0.1.7")
 
 
+class ReleasePageFallbackTest(unittest.TestCase):
+    tag_url = f"{client.RELEASE_TAG_PREFIX}v1.0"
+    assets = f"{client.REPOSITORY_URL}/releases/download/v1.0/"
+    checksum = (sha256(SAMPLE).hexdigest() + "  libreoffice-enchanced-1.0.nvda-addon\n").encode()
+
+    def setUp(self):
+        retry = patch.object(client, "_rest_retry_until", 0.0)
+        retry.start()
+        self.addCleanup(retry.stop)
+
+    @staticmethod
+    def http_error(code, headers=None):
+        return HTTPError(client.LATEST_RELEASE_URL, code, "", headers or {}, BytesIO())
+
+    def page(self, final_url=None):
+        response = BytesIO(b"Unused HTML")
+        response.geturl = lambda: final_url or self.tag_url
+        return response
+
+    def test_uses_tag_checksum_when_api_has_quota_or_transport_errors(self):
+        for error in (self.http_error(403), self.http_error(429), self.http_error(503),
+                      URLError("API host is unavailable"), TimeoutError()):
+            client._rest_retry_until = 0.0
+            with self.subTest(error=error), patch.object(
+                client, "_open", side_effect=[error, self.page(), BytesIO(self.checksum)],
+            ) as opened:
+                update = client.latest_update("0.1.7")
+                self.assertEqual(update, client.Update(
+                    "1.0", self.assets + "libreoffice-enchanced-1.0.nvda-addon",
+                    None, sha256(SAMPLE).hexdigest(), "",
+                ))
+                self.assertEqual(opened.call_args_list, [
+                    call(client.LATEST_RELEASE_URL, metadata=True), call(client.LATEST_RELEASE_PAGE),
+                    call(self.assets + "libreoffice-enchanced-1.0.sha256"),
+                ])
+
+    def test_no_checksum_request_when_up_to_date(self):
+        with patch.object(client, "_open", side_effect=[self.http_error(403), self.page()]) as opened:
+            self.assertIsNone(client.latest_update("1.0"))
+        self.assertEqual(opened.call_count, 2)
+
+    def test_does_not_fallback_on_invalid_metadata_or_nonretryable_status(self):
+        invalid = release()
+        invalid["prerelease"] = True
+        for response, expected in (
+            (BytesIO(b"{bad json"), json.JSONDecodeError),
+            (BytesIO(json.dumps(invalid).encode()), client.UpdateError),
+            (self.http_error(404), HTTPError),
+        ):
+            with self.subTest(response=response), patch.object(client, "_open", side_effect=[response]) as opened:
+                with self.assertRaises(expected):
+                    client.latest_update("0.1.7")
+                opened.assert_called_once_with(client.LATEST_RELEASE_URL, metadata=True)
+
+    def test_skips_rest_until_github_allows_another_request(self):
+        headers = {"Retry-After": "90", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1120"}
+        clock = 50
+        with (
+            patch.object(client, "time", return_value=1000),
+            patch.object(client, "monotonic", side_effect=lambda: clock),
+            patch.object(client, "_open", side_effect=[
+                self.http_error(429, headers), self.page(), self.page(), BytesIO(json.dumps(release()).encode()),
+            ]) as opened,
+        ):
+            self.assertIsNone(client.latest_update("1.0"))
+            clock = 169
+            self.assertIsNone(client.latest_update("1.0"))
+            clock = 170
+            self.assertIsNone(client.latest_update("1.0"))
+        self.assertEqual(opened.call_args_list, [
+            call(client.LATEST_RELEASE_URL, metadata=True), call(client.LATEST_RELEASE_PAGE),
+            call(client.LATEST_RELEASE_PAGE), call(client.LATEST_RELEASE_URL, metadata=True),
+        ])
+
+    def test_handles_missing_or_invalid_retry_headers(self):
+        with patch.object(client, "time", return_value=1000):
+            self.assertEqual(client._rate_limit_delay(None), 60)
+            self.assertEqual(client._rate_limit_delay({"Retry-After": "later"}), 60)
+            self.assertEqual(client._rate_limit_delay({"Retry-After": "180"}), 180)
+
+    def test_rejects_unexpected_page_destination_or_tag(self):
+        for address in (
+            client.LATEST_RELEASE_PAGE,
+            "https://github.com/other/repo/releases/tag/v1.0",
+            self.tag_url.replace("https://", "http://"),
+            self.tag_url + "-rc1",
+            self.tag_url + "?download",
+            self.tag_url + "/extra",
+        ):
+            client._rest_retry_until = 0.0
+            with self.subTest(address=address), patch.object(
+                client, "_open", side_effect=[self.http_error(429), self.page(address)],
+            ) as opened:
+                with self.assertRaises(client.UpdateError):
+                    client.latest_update("0.1.7")
+                self.assertEqual(opened.call_count, 2)
+
+    def test_rejects_wrong_or_oversized_checksum(self):
+        for invalid in (
+            self.checksum.replace(b"1.0.nvda-addon", b"1.1.nvda-addon"),
+            b"?" + self.checksum[1:],
+            self.checksum * 2,
+            self.checksum + b" " * client.CHECKSUM_LIMIT,
+        ):
+            client._rest_retry_until = 0.0
+            with self.subTest(invalid=invalid), patch.object(
+                client, "_open", side_effect=[self.http_error(403), self.page(), BytesIO(invalid)],
+            ):
+                with self.assertRaises(client.UpdateError):
+                    client.latest_update("0.1.7")
+
+
 class DownloadTest(unittest.TestCase):
     def test_verified_download(self):
         update = client.select_update(release(), "0.1.7")
@@ -113,6 +226,16 @@ class DownloadTest(unittest.TestCase):
         for data in (SAMPLE[:-1], SAMPLE + b"x", b"x" * len(SAMPLE)):
             with self.subTest(data=data):
                 with patch.object(client, "_open", return_value=BytesIO(data)):
+                    with self.assertRaises(client.UpdateError):
+                        client.download_update(update)
+
+    def test_fallback_download_checks_hash_and_bounds_unknown_size(self):
+        update = client.Update("1.0", "https://github.com/download", None, sha256(SAMPLE).hexdigest(), "")
+        with patch.object(client, "PACKAGE_LIMIT", len(SAMPLE)):
+            with patch.object(client, "_open", return_value=BytesIO(SAMPLE)):
+                self.assertEqual(client.download_update(update), SAMPLE)
+            for data in (b"", SAMPLE[:-1], b"x" * len(SAMPLE), SAMPLE + b"x"):
+                with self.subTest(data=data), patch.object(client, "_open", return_value=BytesIO(data)):
                     with self.assertRaises(client.UpdateError):
                         client.download_update(update)
 
