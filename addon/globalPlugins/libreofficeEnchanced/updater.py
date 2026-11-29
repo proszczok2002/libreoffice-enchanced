@@ -26,7 +26,14 @@ STARTUP_DELAY = 10_000
 MAX_INTERVAL = 10080
 
 
-def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDARD, warning_sound=False):
+def _play_update_sound(sound):
+    try:
+        winsound.MessageBeep(sound)
+    except RuntimeError:
+        log.debugWarning("Could not play a Windows updater sound", exc_info=True)
+
+
+def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDARD, sound=None):
     frame = gui.mainFrame
     buttons = DefaultButtonSet.YES_NO.value if confirm else (DefaultButton.OK.value,)
     frame.prePopup()
@@ -35,11 +42,8 @@ def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDA
             dialog.SetWindowStyleFlag(dialog.GetWindowStyleFlag() | wx.STAY_ON_TOP)
             if confirm:
                 dialog.setDefaultFocus(ReturnCode.NO)
-            if warning_sound:
-                try:
-                    winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
-                except RuntimeError:
-                    log.debugWarning("Could not play the Windows update warning sound", exc_info=True)
+            if sound is not None:
+                _play_update_sound(sound)
             return dialog.ShowModal()
     finally:
         frame.postPopup()
@@ -116,14 +120,17 @@ class Updater:
             return
         if self._pending_restart:
             if manual:
+                _play_update_sound(winsound.MB_ICONEXCLAMATION)
                 ui.message(_("Restart NVDA to finish installing the update."))
             return
         if self._busy:
             if manual:
+                _play_update_sound(winsound.MB_ICONASTERISK)
                 ui.message(_("An update operation is already running."))
             return
         self._stop_timer()
         if manual:
+            _play_update_sound(winsound.MB_ICONASTERISK)
             ui.message(_("Checking for updates on GitHub."))
         self._run(lambda: latest_update(self._version), lambda update, failed: self._checked(update, failed, manual))
 
@@ -162,6 +169,7 @@ class Updater:
                 show_message(
                     _("You have the latest version ({version}).").format(version=self._version),
                     _("Updates"),
+                    sound=winsound.MB_ICONASTERISK,
                 )
             return
         if not manual and self._offered == update.version:
@@ -178,10 +186,13 @@ class Updater:
             if notes:
                 message += "\n\n" + notes
             message += "\n\n" + _("Download and install this update?")
-            accepted = show_message(message, _("Updates"), confirm=True, warning_sound=True) == ReturnCode.YES
+            accepted = show_message(
+                message, _("Updates"), confirm=True, sound=winsound.MB_ICONEXCLAMATION,
+            ) == ReturnCode.YES
         finally:
             self._busy = False
         if accepted and not self._closed:
+            _play_update_sound(winsound.MB_ICONASTERISK)
             ui.message(_("Downloading version {version}.").format(version=update.version))
             self._run(lambda: download_update(update), lambda payload, failed: self._downloaded(update, payload, failed))
 
@@ -207,7 +218,8 @@ class Updater:
         else:
             self._pending_restart = True
             restart = show_message(
-                _("The update is installed. Restart NVDA now?"), _("Updates"), confirm=True, warning_sound=True,
+                _("The update is installed. Restart NVDA now?"), _("Updates"),
+                confirm=True, sound=winsound.MB_ICONEXCLAMATION,
             )
             if restart == ReturnCode.YES:
                 wx.CallAfter(core.restart)

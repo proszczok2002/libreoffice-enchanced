@@ -1,5 +1,3 @@
-Menu aktualizacji
+Dźwięki aktualizatora
 
-„Pokaż opis zainstalowanej wersji” otwiera opis z paczki w oknie NVDA. „Otwórz najnowsze wydanie na GitHubie” otwiera stronę w przeglądarce.
-
-Gdy aktualizator tej wersji pokaże ofertę nowej wersji lub zapyta o restart po instalacji, odtworzy dźwięk ostrzeżenia Windows.
+Dźwięk informacji Windows sygnalizuje ręczne sprawdzanie, brak aktualizacji, rozpoczęcie pobierania i komunikat o trwającej operacji. Dźwięk ostrzeżenia sygnalizuje ofertę nowej wersji, pytanie o restart po instalacji i przypomnienie o restarcie.

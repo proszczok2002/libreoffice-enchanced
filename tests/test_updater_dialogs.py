@@ -31,7 +31,8 @@ class UpdateWarningSoundTest(unittest.TestCase):
         loaded.start()
         self.addCleanup(loaded.stop)
         definitions = ast.parse(SOURCE.read_text(encoding="utf-8"))
-        definitions.body = [node for node in definitions.body if getattr(node, "name", "") in {"Updater", "show_message"}]
+        names = {"Updater", "show_message", "_play_update_sound"}
+        definitions.body = [node for node in definitions.body if getattr(node, "name", "") in names]
         namespace = {
             "_": lambda text: text,
             "gui": SimpleNamespace(mainFrame=Mock()),
@@ -40,7 +41,8 @@ class UpdateWarningSoundTest(unittest.TestCase):
             "DefaultButton": SimpleNamespace(OK=SimpleNamespace(value="ok")),
             "ReturnCode": SimpleNamespace(YES="yes", NO="no"),
             "MessageDialog": constructor,
-            "winsound": SimpleNamespace(MessageBeep=self.beep, MB_ICONEXCLAMATION=48),
+            "winsound": SimpleNamespace(MessageBeep=self.beep, MB_ICONEXCLAMATION=48, MB_ICONASTERISK=64),
+            "ui": SimpleNamespace(message=lambda text: self.events.append(text)),
             "wx": SimpleNamespace(STAY_ON_TOP=1, CallAfter=Mock()),
             "log": self.log,
             "TemporaryDirectory": TemporaryDirectory,
@@ -59,18 +61,51 @@ class UpdateWarningSoundTest(unittest.TestCase):
         self.updater._offered = None
         self.updater._pending_restart = False
         self.updater._error = Mock()
+        self.updater._run = Mock()
+        self.updater._stop_timer = Mock()
 
     def test_update_offer_plays_one_warning_before_confirmation(self):
         self.updater._checked(self.release, False, True)
         self.assertEqual(self.events, [("sound", 48), "prompt"])
         self.dialog.setDefaultFocus.assert_called_once_with("no")
 
-    def test_no_warning_when_current_or_offer_is_suppressed(self):
+    def test_manual_check_and_no_update_play_information(self):
+        self.updater._busy = False
+        self.updater.check(manual=True)
         self.updater._checked(None, False, True)
+        self.assertEqual(self.events, [
+            ("sound", 64), "Checking for updates on GitHub.", ("sound", 64), "prompt",
+        ])
+        self.updater._run.assert_called_once()
+
+    def test_automatic_check_is_silent_when_current_or_offer_is_suppressed(self):
+        self.updater._busy = False
+        self.updater.check()
+        self.updater._checked(None, False, False)
         self.updater._offered = self.release.version
         self.updater._checked(self.release, False, False)
-        self.assertEqual(self.events, ["prompt"])
+        self.assertEqual(self.events, [])
         self.beep.assert_not_called()
+
+    def test_downloading_plays_information_when_offer_is_accepted(self):
+        self.dialog.ShowModal.side_effect = lambda: self.events.append("prompt") or "yes"
+        self.updater._checked(self.release, False, True)
+        self.assertEqual(self.events, [
+            ("sound", 48), "prompt", ("sound", 64), "Downloading version 1.1.6.",
+        ])
+        self.updater._run.assert_called_once()
+
+    def test_busy_and_restart_reminders_play_only_on_manual_check(self):
+        self.updater._busy = True
+        self.updater.check()
+        self.updater.check(manual=True)
+        self.updater._pending_restart = True
+        self.updater.check()
+        self.updater.check(manual=True)
+        self.assertEqual(self.events, [
+            ("sound", 64), "An update operation is already running.",
+            ("sound", 48), "Restart NVDA to finish installing the update.",
+        ])
 
     def test_warning_after_successful_install_before_restart_prompt(self):
         self.updater._downloaded(self.release, b"verified package", False)

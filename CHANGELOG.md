@@ -1,5 +1,17 @@
 # Zmiany / Changelog
 
+## 1.1.7
+
+### Polski
+
+- Dźwięk informacji Windows sygnalizuje ręczne sprawdzanie, wynik bez aktualizacji, rozpoczęcie pobierania i komunikat o trwającej operacji.
+- Przypomnienie o potrzebnym restarcie ma dźwięk ostrzeżenia Windows.
+
+### English
+
+- The Windows information sound accompanies manual checks, up-to-date results, download starts and messages about operations already running.
+- The Windows warning sound accompanies reminders to restart.
+
 ## 1.1.6
 
 ### Polski

@@ -1,5 +1,3 @@
-Updates menu
+Updater sounds
 
-Show notes for the installed version opens the bundled release notes in an NVDA dialog. Open latest release on GitHub opens the release in the browser.
-
-When this version's updater offers a new version or asks about restarting after installation, it plays the Windows warning sound.
+The Windows information sound accompanies manual checks, up-to-date results, download starts and messages about operations already running. The warning sound accompanies update offers, restart prompts after installation and restart reminders.
