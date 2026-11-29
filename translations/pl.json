@@ -96,7 +96,7 @@
   "Could not install the verified update. Check the NVDA log for details.": "Nie udało się zainstalować zweryfikowanej aktualizacji. Szczegóły są w logu NVDA.",
   "Check now…": "Sprawdź teraz…",
   "Update settings…": "Ustawienia aktualizacji…",
-  "Latest release notes": "Zmiany w najnowszym wydaniu",
+  "Open latest release on GitHub": "Otwórz najnowsze wydanie na GitHubie",
   "Add-on website": "Strona dodatku",
   "User guide": "Instrukcja",
   "Author website": "Strona autora",
@@ -140,6 +140,6 @@
   "Could not open the notes for this version.": "Nie udało się otworzyć opisu zmian w tej wersji.",
   "What is new in libreoffice enchanced {version}": "Co nowego w libreoffice enchanced {version}",
   "Accessibility settings…": "Ustawienia dostępności…",
-  "What is new in this version": "Co nowego w tej wersji",
+  "Show notes for the installed version": "Pokaż opis zainstalowanej wersji",
   "Loading elements…": "Wczytywanie elementów…"
 }

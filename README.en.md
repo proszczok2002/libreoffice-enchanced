@@ -50,13 +50,13 @@ In the text editors of all six applications, `Ctrl+A` reports the selected chara
 
 Open **NVDA > Tools > libreoffice enchanced > Accessibility settings…**. The General tab controls all enhancements and automatic release notes. The Writer, Calc, Impress, Draw, Base and Math tabs let you disable individual application modules and choose the features you use. Choose OK and restart NVDA to apply the changes.
 
-After an update and restart, NVDA opens the bundled release notes for the installed version once. Focus starts in the read-only text field. Press Tab to reach the Copy to clipboard and Close buttons. Read the notes again under **Updates > What is new in this version**.
+After an update and restart, NVDA opens the bundled release notes for the installed version once. Focus starts in the read-only text field. Press Tab to reach the Copy to clipboard and Close buttons. Read the notes again under **Updates > Show notes for the installed version**.
 
 ## Updates, website and support
 
 Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 
-- **Updates** offers **Check now…**, **Update settings…** and the latest release notes. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available.
+- **Updates** offers **Check now…**, **Update settings…** and **Open latest release on GitHub**. That command opens the release in your browser. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available. The Windows warning sound accompanies the update offer and the restart prompt after installation.
 - When a new version is available, NVDA reports the version and asks before downloading and installing. After confirmation, the add-on downloads the package, checks its size and SHA-256, and hands it to NVDA. NVDA offers to restart after staging the update.
 - **Add-on website** opens this repository. The same URL is in the metadata used by **Open add-on website** in the NVDA Add-on Store. **User guide** opens the bundled help.
 - **Support and contact** offers PayPal, Revolut, the author website and the repository issue tracker. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Proszczok's website](https://proszczok.pl/) · [Report an issue](https://github.com/proszczok2002/libreoffice-enchanced/issues)
@@ -75,7 +75,7 @@ UNO commands are processed on a worker thread. This covers Writer document prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.5.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.6.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

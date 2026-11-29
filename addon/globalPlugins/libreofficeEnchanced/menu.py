@@ -35,8 +35,8 @@ class ToolsMenu:
         updates = wx.Menu()
         self._item(updates, _("Check now…"), partial(updater.check, manual=True))
         self._item(updates, _("Update settings…"), self._show_update_settings)
-        self._item(updates, _("What is new in this version"), news.show)
-        self._item(updates, _("Latest release notes"), partial(self._open_url, REPOSITORY_URL + "/releases/latest"))
+        self._item(updates, _("Show notes for the installed version"), news.show)
+        self._item(updates, _("Open latest release on GitHub"), partial(self._open_url, REPOSITORY_URL + "/releases/latest"))
         root.AppendSubMenu(updates, _("Updates"))
 
         self._item(root, _("Add-on website"), partial(self._open_url, REPOSITORY_URL))

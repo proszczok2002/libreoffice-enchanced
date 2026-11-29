@@ -1,3 +1,5 @@
-Próba aktualizatora
+Menu aktualizacji
 
-Wersja 1.1.5 służy do sprawdzenia przejścia z 1.1.4. Jeżeli ten opis otworzył się po automatycznej aktualizacji i restarcie NVDA, próba przeszła od wykrycia wersji do ponownego uruchomienia.
+„Pokaż opis zainstalowanej wersji” otwiera opis z paczki w oknie NVDA. „Otwórz najnowsze wydanie na GitHubie” otwiera stronę w przeglądarce.
+
+Gdy aktualizator tej wersji pokaże ofertę nowej wersji lub zapyta o restart po instalacji, odtworzy dźwięk ostrzeżenia Windows.

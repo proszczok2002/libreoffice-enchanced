@@ -50,14 +50,14 @@ W edytorach tekstu wszystkich sześciu aplikacji `Ctrl+A` podaje liczbę zaznacz
 
 W menu **NVDA > Narzędzia > libreoffice enchanced > Ustawienia dostępności…** jest karta Ogólne oraz karty Writer, Calc, Impress, Draw, Base i Math. Każdą aplikację można wyłączyć osobno. Na kartach wybierasz także ułatwienia, z których korzystasz. Potwierdź przyciskiem OK i uruchom ponownie NVDA, żeby zastosować zmiany.
 
-Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Fokus od razu trafia do pola tylko do odczytu. Klawiszem Tab przejdziesz do przycisków „Skopiuj do schowka” i „Zamknij”. Możesz wrócić do niego przez **Aktualizacje > Co nowego w tej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
+Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Fokus od razu trafia do pola tylko do odczytu. Klawiszem Tab przejdziesz do przycisków „Skopiuj do schowka” i „Zamknij”. Możesz wrócić do niego przez **Aktualizacje > Pokaż opis zainstalowanej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
 
 ## Aktualizacje, strona i wsparcie
 
 Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
-- W **Aktualizacje** są **Sprawdź teraz…**, **Ustawienia aktualizacji…** oraz zmiany w najnowszym wydaniu. Domyślnie dodatek sprawdza około 10 sekund po starcie NVDA i co 60 minut. Pole startu działa osobno, a odstęp `0` wyłącza sprawdzanie okresowe. Ręczne sprawdzanie jest dostępne cały czas.
-- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
+- W **Aktualizacje** są **Sprawdź teraz…**, **Ustawienia aktualizacji…** oraz **Otwórz najnowsze wydanie na GitHubie**. Ta pozycja otwiera GitHuba w przeglądarce. Domyślnie dodatek sprawdza około 10 sekund po starcie NVDA i co 60 minut. Pole startu działa osobno, a odstęp `0` wyłącza sprawdzanie okresowe. Ręczne sprawdzanie jest dostępne cały czas.
+- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Dźwięk ostrzeżenia Windows towarzyszy tej ofercie oraz pytaniu o restart po instalacji. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
 - **Strona dodatku** prowadzi do tego repozytorium. Ten sam adres jest zapisany w metadanych używanych przez opcję **Otwórz stronę dodatku** w Sklepie NVDA. **Instrukcja** otwiera pomoc dołączoną do paczki.
 - W **Wsparcie i kontakt** są PayPal, Revolut, strona autora i zgłoszenia w repozytorium. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Strona Proszczoka](https://proszczok.pl/) · [Zgłoś problem](https://github.com/proszczok2002/libreoffice-enchanced/issues)
 
@@ -73,7 +73,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.5.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.6.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

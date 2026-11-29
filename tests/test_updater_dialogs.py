@@ -1,0 +1,99 @@
+"""Check the Windows warning calls around update prompts without starting NVDA."""
+
+import ast
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import MagicMock, Mock, patch
+
+
+SOURCE = Path(__file__).resolve().parents[1] / "addon/globalPlugins/libreofficeEnchanced/updater.py"
+
+
+class UpdateWarningSoundTest(unittest.TestCase):
+    def setUp(self):
+        self.events = []
+        self.release = SimpleNamespace(version="1.1.6", notes="")
+        self.dialog = MagicMock()
+        self.dialog.GetWindowStyleFlag.return_value = 0
+        self.dialog.ShowModal.side_effect = lambda: self.events.append("prompt") or "no"
+        constructor = MagicMock()
+        constructor.return_value.__enter__.return_value = self.dialog
+        self.beep = Mock(side_effect=lambda sound: self.events.append(("sound", sound)))
+        self.log = Mock()
+        self.install = ModuleType("addonStore.install")
+        self.install.installAddon = Mock(side_effect=lambda path: self.events.append("installed"))
+        store = ModuleType("addonStore")
+        store.__path__ = []
+        loaded = patch.dict(sys.modules, {"addonStore": store, "addonStore.install": self.install})
+        loaded.start()
+        self.addCleanup(loaded.stop)
+        definitions = ast.parse(SOURCE.read_text(encoding="utf-8"))
+        definitions.body = [node for node in definitions.body if getattr(node, "name", "") in {"Updater", "show_message"}]
+        namespace = {
+            "_": lambda text: text,
+            "gui": SimpleNamespace(mainFrame=Mock()),
+            "DialogType": SimpleNamespace(STANDARD="standard", ERROR="error"),
+            "DefaultButtonSet": SimpleNamespace(YES_NO=SimpleNamespace(value=("yes", "no"))),
+            "DefaultButton": SimpleNamespace(OK=SimpleNamespace(value="ok")),
+            "ReturnCode": SimpleNamespace(YES="yes", NO="no"),
+            "MessageDialog": constructor,
+            "winsound": SimpleNamespace(MessageBeep=self.beep, MB_ICONEXCLAMATION=48),
+            "wx": SimpleNamespace(STAY_ON_TOP=1, CallAfter=Mock()),
+            "log": self.log,
+            "TemporaryDirectory": TemporaryDirectory,
+            "Path": Path,
+            "core": SimpleNamespace(restart=Mock()),
+            "addonHandler": SimpleNamespace(AddonBundle=lambda _: SimpleNamespace(
+                manifest={"name": "libreoffice enchanced", "version": self.release.version},
+            )),
+        }
+        exec(compile(definitions, str(SOURCE), "exec"), namespace)
+        self.updater = object.__new__(namespace["Updater"])
+        self.updater._name = "libreoffice enchanced"
+        self.updater._version = "1.1.5"
+        self.updater._closed = False
+        self.updater._busy = True
+        self.updater._offered = None
+        self.updater._pending_restart = False
+        self.updater._error = Mock()
+
+    def test_update_offer_plays_one_warning_before_confirmation(self):
+        self.updater._checked(self.release, False, True)
+        self.assertEqual(self.events, [("sound", 48), "prompt"])
+        self.dialog.setDefaultFocus.assert_called_once_with("no")
+
+    def test_no_warning_when_current_or_offer_is_suppressed(self):
+        self.updater._checked(None, False, True)
+        self.updater._offered = self.release.version
+        self.updater._checked(self.release, False, False)
+        self.assertEqual(self.events, ["prompt"])
+        self.beep.assert_not_called()
+
+    def test_warning_after_successful_install_before_restart_prompt(self):
+        self.updater._downloaded(self.release, b"verified package", False)
+        self.assertEqual(self.events, ["installed", ("sound", 48), "prompt"])
+        self.assertTrue(self.updater._pending_restart)
+        self.dialog.setDefaultFocus.assert_called_once_with("no")
+
+    def test_no_warning_after_download_or_install_failure(self):
+        self.updater._downloaded(self.release, None, True)
+        self.install.installAddon.side_effect = RuntimeError("test install failure")
+        self.updater._downloaded(self.release, b"verified package", False)
+        self.assertEqual(self.events, [])
+        self.beep.assert_not_called()
+        self.assertFalse(self.updater._pending_restart)
+        self.assertEqual(self.updater._error.call_count, 2)
+
+    def test_warning_failure_still_shows_restart_prompt(self):
+        self.beep.side_effect = RuntimeError("test sound failure")
+        self.updater._downloaded(self.release, b"verified package", False)
+        self.assertEqual(self.events, ["installed", "prompt"])
+        self.assertTrue(self.updater._pending_restart)
+        self.log.debugWarning.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

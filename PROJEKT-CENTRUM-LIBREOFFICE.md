@@ -29,7 +29,7 @@ W 1.0.2 przenieśliśmy przygotowanie modelu Writera na osobny wątek i wybrali�
 
 Lokalna paczka próbna zawiera kartę Ogólne oraz sześć kart aplikacji w menu **Narzędzia > libreoffice enchanced > Ustawienia dostępności…**. Dostępne przełączniki sterują ułatwieniami istniejącymi w projekcie. Stan jest zapisywany w profilu NVDA i wczytywany przy restarcie. To pozwala NVDA od nowa dobrać standardową lub rozszerzoną obsługę fokusu i tekstu dla otwartych dokumentów.
 
-Aktualizacja przez instalator NVDA oznacza paczkę tylko wtedy, gdy zastępuje wcześniejszą wersję. Po restarcie otwiera się opis zawarty w paczce. Można go ponownie otworzyć w **Aktualizacjach > Co nowego w tej wersji**. Karta Ogólne pozwala wyłączyć wyświetlanie przy aktualizacji. Główne ustawienia dostępności działają niezależnie od Aktualizacji i Wsparcia.
+Aktualizacja przez instalator NVDA oznacza paczkę tylko wtedy, gdy zastępuje wcześniejszą wersję. Po restarcie otwiera się opis zawarty w paczce. Można go ponownie otworzyć w **Aktualizacjach > Pokaż opis zainstalowanej wersji**. Karta Ogólne pozwala wyłączyć wyświetlanie przy aktualizacji. Główne ustawienia dostępności działają niezależnie od Aktualizacji i Wsparcia.
 
 ## Poprawka połączenia w 1.1.1
 

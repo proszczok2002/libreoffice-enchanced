@@ -1,3 +1,5 @@
-Updater test
+Updates menu
 
-Version 1.1.5 tests the update from 1.1.4. If these notes opened after an automatic update and an NVDA restart, the test reached the restart step successfully.
+Show notes for the installed version opens the bundled release notes in an NVDA dialog. Open latest release on GitHub opens the release in the browser.
+
+When this version's updater offers a new version or asks about restarting after installation, it plays the Windows warning sound.

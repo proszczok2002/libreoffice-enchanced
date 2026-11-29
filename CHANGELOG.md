@@ -1,5 +1,17 @@
 # Zmiany / Changelog
 
+## 1.1.6
+
+### Polski
+
+- „Pokaż opis zainstalowanej wersji” otwiera okno NVDA. „Otwórz najnowsze wydanie na GitHubie” otwiera stronę w przeglądarce.
+- Dźwięk ostrzeżenia Windows sygnalizuje ofertę nowej wersji i pytanie o restart po instalacji.
+
+### English
+
+- Show notes for the installed version opens an NVDA dialog. Open latest release on GitHub opens the release in the browser.
+- The Windows warning sound accompanies the update offer and the restart prompt after installation.
+
 ## 1.1.5
 
 ### Polski

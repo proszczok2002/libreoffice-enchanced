@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+import winsound
 
 import addonHandler
 import core
@@ -25,7 +26,7 @@ STARTUP_DELAY = 10_000
 MAX_INTERVAL = 10080
 
 
-def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDARD):
+def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDARD, warning_sound=False):
     frame = gui.mainFrame
     buttons = DefaultButtonSet.YES_NO.value if confirm else (DefaultButton.OK.value,)
     frame.prePopup()
@@ -34,6 +35,11 @@ def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDA
             dialog.SetWindowStyleFlag(dialog.GetWindowStyleFlag() | wx.STAY_ON_TOP)
             if confirm:
                 dialog.setDefaultFocus(ReturnCode.NO)
+            if warning_sound:
+                try:
+                    winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                except RuntimeError:
+                    log.debugWarning("Could not play the Windows update warning sound", exc_info=True)
             return dialog.ShowModal()
     finally:
         frame.postPopup()
@@ -172,7 +178,7 @@ class Updater:
             if notes:
                 message += "\n\n" + notes
             message += "\n\n" + _("Download and install this update?")
-            accepted = show_message(message, _("Updates"), confirm=True) == ReturnCode.YES
+            accepted = show_message(message, _("Updates"), confirm=True, warning_sound=True) == ReturnCode.YES
         finally:
             self._busy = False
         if accepted and not self._closed:
@@ -200,7 +206,10 @@ class Updater:
             self._error(_("Could not install the verified update. Check the NVDA log for details."))
         else:
             self._pending_restart = True
-            if show_message(_("The update is installed. Restart NVDA now?"), _("Updates"), confirm=True) == ReturnCode.YES:
+            restart = show_message(
+                _("The update is installed. Restart NVDA now?"), _("Updates"), confirm=True, warning_sound=True,
+            )
+            if restart == ReturnCode.YES:
                 wx.CallAfter(core.restart)
         finally:
             self._busy = False
