@@ -5,10 +5,12 @@
 ### Polski
 
 - Ctrl+A podaje samą liczbę zaznaczonych znaków w polach edycji tekstu wszystkich sześciu aplikacji. W Writerze działa w trybie fokusu i przeglądania.
+- Okno „Co nowego” otwiera opis zmian w polu tekstowym tylko do odczytu. Ma przyciski „Skopiuj do schowka” i „Zamknij”.
 
 ### English
 
 - Ctrl+A announces only the character count in text editors across all six applications, including Writer focus and browse modes.
+- The What's New dialog opens the release notes in a read-only text field with Copy to clipboard and Close buttons.
 
 ## 1.1.2
 

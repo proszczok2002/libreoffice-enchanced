@@ -10,6 +10,7 @@ import globalVars
 import inputCore
 import queueHandler
 import ui
+import wx
 from appModules.soffice import SymphonyDocument
 from keyboardHandler import KeyboardInputGesture
 from logHandler import log
@@ -42,7 +43,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             news = ReleaseNotes(addon)
             self._tools_menu = ToolsMenu(addon, self._updater, access_path, news)
             self._updater.start()
-            self._news_timer = core.callLater(1200, news.show_after_update)
+            # A modal dialog must open outside NVDA's core event pump.
+            self._news_timer = wx.CallLater(1200, news.show_after_update)
 
     def _register_app_module(self):
         with appModuleHandler._getAppModuleLock:
