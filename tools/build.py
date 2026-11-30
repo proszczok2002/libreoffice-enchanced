@@ -49,7 +49,8 @@ def main():
             if file.suffix not in {".ini", ".py", ".html", ".txt"}:
                 continue
             if file.suffix == ".py":
-                ast.parse(file.read_bytes(), filename=str(file), feature_version=(3, 13))
+                # NVDA 2023.3 embeds Python 3.7.
+                ast.parse(file.read_bytes(), filename=str(file), feature_version=(3, 7))
             write(archive, file.relative_to(SOURCE).as_posix(), file.read_bytes())
         for file in sorted((ROOT / "translations").glob("*.json")):
             catalog = gettext_catalog(json.loads(file.read_text(encoding="utf-8")))

@@ -1,5 +1,7 @@
 """LibreOffice-specific commands layered over NVDA's built-in app module."""
 
+from html import escape
+from inspect import signature
 import re
 
 import api
@@ -23,17 +25,20 @@ from .draw import SlideSpeech, page_element_providers, read_pages, slide_show
 from .editFeedback import (
     EDIT_ERRORS, EDITOR_ROLES, MAX_EDIT_TEXT, TextSelectionDocument, TextSelectionFeedback,
     accessible_selection_count,
-    can_capture_deletion, confirmed_deletion, count_selected_characters, is_editor,
+    can_capture_deletion, compound_text_editor, confirmed_deletion, is_editor,
     scan_writer_selection, selected_text, speak_deleted, speak_selection_count,
 )
 from .elements import show_elements
 from .grid import GridAccess
 from .localization import translate as _
 from .office import OFFICE_ERRORS, OfficeWorker, property_value
+from .preview import show_html_preview
 from .writerModel import WriterBrowseMode, WriterEditingText, WriterOfficeConnection
+from .writerSelection import STRUCTURAL_SELECTION, count_writer_selection
 
 
 CATEGORY = "libreoffice enchanced"
+SAY_ALL_OPTIONS = {"speakOnDemand": True} if "speakOnDemand" in signature(script).parameters else {}
 TITLE_KIND = re.compile(r"LibreOffice (Writer|Calc|Impress|Draw|Base|Math)\b", re.IGNORECASE)
 FRAME_CLASSES = ("SALFRAME", "SALSUBFRAME", "SALTMPSUBFRAME")
 GRID_ROLES = (controlTypes.Role.TABLECELL, controlTypes.Role.TABLEROWHEADER, controlTypes.Role.TABLECOLUMNHEADER)
@@ -61,7 +66,6 @@ class AppModule(SofficeAppModule):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._initialize_office_access()
-        inputCore.decide_executeGesture.register(self._check_text_selection_input)
 
     def _initialize_office_access(self):
         self.office_background = OfficeWorker(self.processID)
@@ -80,6 +84,7 @@ class AppModule(SofficeAppModule):
         self.writer_root = None
         self.is_grid = False
         self.in_show = False
+        inputCore.decide_executeGesture.register(self._check_text_selection_input)
 
     def terminate(self):
         inputCore.decide_executeGesture.unregister(self._check_text_selection_input)
@@ -140,6 +145,7 @@ class AppModule(SofficeAppModule):
         changed_view = previous != (self.window, self.kind, self.is_grid)
         if changed_view:
             self._view = object()
+            self._text_selection = self._reported_writer_selection = None
             self._slide_read = None
         self._focus_request = object()
 
@@ -255,12 +261,26 @@ class AppModule(SofficeAppModule):
                 ui.message(message)
 
     @staticmethod
-    def _show_text(result, *, html=False):
+    def _show_text(result):
         title, text = result
         if title is None:
             ui.message(text)
         else:
-            ui.browseableMessage(text, title=title, isHtml=html)
+            ui.browseableMessage(text, title=title, isHtml=False)
+
+    def _show_preview(self, result):
+        title, text = result
+        if title is None:
+            ui.message(text)
+            return
+        view, window = self._view, self.window
+
+        def open_dialog():
+            focus = api.getFocusObject()
+            if self._view is view and focus is not None and focus.appModule is self and focus.windowHandle == window:
+                show_html_preview(text, title)
+
+        wx.CallAfter(open_dialog)
 
     def _open_elements(self, title, provider):
         request = self._elements_request = object()
@@ -488,8 +508,6 @@ class AppModule(SofficeAppModule):
         gesture.send()
         if self._is_writer_selection(focus):
             core.callLater(45, self._fetch_writer_selection, request)
-            core.callLater(150, self._scan_writer_selection, request)
-            core.callLater(20000, self._report_writer_selection, request, None)
         else:
             core.callLater(45, self._count_editor_selection, request, focus)
 
@@ -498,37 +516,64 @@ class AppModule(SofficeAppModule):
             return
         try:
             current = self._selection_feedback_focus()
-            if current is None or current != focus or current.windowHandle != request[0]:
+            if current is None or current.windowHandle != request[0]:
                 self._text_selection = None
                 return
+            if current != focus:
+                editor = compound_text_editor(focus)
+                if editor is None or compound_text_editor(current) != editor:
+                    self._text_selection = None
+                    return
             count = accessible_selection_count(current)
         except EDIT_ERRORS:
             count = None
         if count is not None:
-            self._text_selection = None
-            speak_selection_count(count)
+            self._announce_selection_count(request, count)
         elif attempt < 10:
             core.callLater(30, self._count_editor_selection, request, focus, attempt + 1)
         else:
             self._text_selection = None
 
     def _fetch_writer_selection(self, request):
+        if self._text_selection is not request:
+            return
         window, _token = request
+        view = self._view
 
         def read(office):
             document = self._current_document(office, "writer", window)
-            return count_selected_characters(document.controller.getViewCursor().getString())
+            return count_writer_selection(document.controller)
 
-        self._submit_view(
-            read, lambda count: self._report_writer_selection(request, count),
-            current=lambda: self._text_selection is request, quiet=True,
-        )
+        def current():
+            return self._text_selection is request and self._view is view
+
+        def completed(count):
+            if count is STRUCTURAL_SELECTION:
+                self._text_selection = None
+            elif count is None:
+                self._scan_writer_selection(request)
+            else:
+                self._report_writer_selection(request, count)
+
+        def expire():
+            if current():
+                self._report_writer_selection(request, None)
+
+        # A slow UNO reply can still cover more text than the visible IA2 flow.
+        # Use that flow for a count only after UNO reports that it is unavailable.
+        core.callLater(5000, expire)
+        self.office_background.submit(read, current, completed)
 
     def _scan_writer_selection(self, request):
         if self._text_selection is not request:
             return
         focus = self._writer_selection_focus()
         if focus is None or focus.windowHandle != request[0]:
+            self._text_selection = None
+            return
+        editor = compound_text_editor(focus)
+        if editor is not None and not is_writer_document(editor):
+            self._count_editor_selection(request, focus)
             return
         paragraphs = scan_writer_selection(focus)
 
@@ -547,6 +592,14 @@ class AppModule(SofficeAppModule):
             core.callLater(1, step)
 
         step()
+        core.callLater(2500, self._report_writer_selection, request, None)
+
+    def _announce_selection_count(self, request, count):
+        self._text_selection = None
+        # LibreOffice can publish focus and state events after the count.
+        self._reported_writer_selection = request
+        core.callLater(1500, self._release_reported_writer_selection, request)
+        speak_selection_count(count)
 
     def _report_writer_selection(self, request, count):
         if self._text_selection is not request:
@@ -557,18 +610,13 @@ class AppModule(SofficeAppModule):
                 self._text_selection = None
                 return
             if count is not None and count > 0:
-                self._text_selection = None
-                # Writer can publish selection focus and state events after UNO replies.
-                self._reported_writer_selection = request
-                core.callLater(1500, self._release_reported_writer_selection, request)
-                speak_selection_count(count)
+                self._announce_selection_count(request, count)
                 return
 
             local = selected_text(focus)
             if count == 0:
                 if not local and focus.IAccessibleTextObject.nCharacters == 0 and not (focus.flowsFrom or focus.flowsTo):
-                    self._text_selection = None
-                    speak_selection_count(0)
+                    self._announce_selection_count(request, 0)
                 return
             self._text_selection = None
             if local:
@@ -617,7 +665,7 @@ class AppModule(SofficeAppModule):
         root.treeInterceptor = focus.treeInterceptor = interceptor
         return interceptor
 
-    @script(gestures=["kb(desktop):NVDA+downArrow", "kb(laptop):NVDA+a"], speakOnDemand=True)
+    @script(gestures=["kb(desktop):NVDA+downArrow", "kb(laptop):NVDA+a"], **SAY_ALL_OPTIONS)
     def script_readWriter(self, gesture):
         focus = api.getFocusObject()
         if self.editing_writer(focus.windowHandle):
@@ -647,14 +695,15 @@ class AppModule(SofficeAppModule):
         elif kind in ("draw", "impress"):
             self._submit_view(
                 lambda office: read_pages(self._current_document(office, kind)),
-                lambda result: self._show_text(result, html=True),
+                self._show_preview,
             )
         elif kind == "math":
             def formula(office):
                 document = self._current_document(office, kind)
-                return _("Formula"), property_value(document.model, "Formula", "") or _("Empty formula")
+                source = property_value(document.model, "Formula", "") or _("Empty formula")
+                return _("Formula"), f"<pre>{escape(source)}</pre>"
 
-            self._submit_view(formula, self._show_text)
+            self._submit_view(formula, self._show_preview)
 
     def _toggle_base(self, focus, window):
         row, column = focus.rowNumber, focus.columnNumber

@@ -134,8 +134,10 @@ class SlideSpeech:
                     content.append(text)
                 elif shape.getShapeType() == "com.sun.star.drawing.TableShape":
                     content.extend(", ".join(row) for row in table_cells(property_value(shape, "Model")))
-                elif description := property_value(shape, "Description", ""):
-                    content.append(description)
+                else:
+                    description = property_value(shape, "Description", "")
+                    if description:
+                        content.append(description)
             label = _("Slide {number}, {name}").format(number=index + 1, name=page.getName())
             message = "\n".join([label, *content])
         self.last_slide = identity

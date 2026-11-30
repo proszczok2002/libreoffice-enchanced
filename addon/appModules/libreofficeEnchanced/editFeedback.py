@@ -115,12 +115,11 @@ def count_selected_characters(text):
 def accessible_selection_count(focus):
     """Count the text editor's complete range, including paragraphs in compound text fields."""
     paragraphs = (focus,)
-    if focus.role in (Role.PARAGRAPH, Role.HEADING):
-        parent = focus.parent
-        if parent is not None and parent.role in (Role.SHAPE, Role.TEXTFRAME):
-            children = tuple(child for child in parent.children if child.role in (Role.PARAGRAPH, Role.HEADING))
-            if focus in children:
-                paragraphs = children
+    parent = compound_text_editor(focus)
+    if parent is not None:
+        children = tuple(child for child in parent.children if child.role in (Role.PARAGRAPH, Role.HEADING))
+        if focus in children:
+            paragraphs = children
     count = len(paragraphs) - 1
     for paragraph in paragraphs:
         length = _full_selection_count(paragraph)
@@ -128,6 +127,14 @@ def accessible_selection_count(focus):
             return None
         count += length
     return count
+
+
+def compound_text_editor(focus):
+    if focus.role in (Role.PARAGRAPH, Role.HEADING):
+        parent = getattr(focus, "parent", None)
+        if parent is not None and parent.role in (Role.SHAPE, Role.TEXTFRAME):
+            return parent
+    return None
 
 
 def _full_selection_count(focus):

@@ -5,6 +5,7 @@ from hashlib import sha256
 from json import loads
 import re
 from time import monotonic, time
+from typing import Optional
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -36,7 +37,7 @@ class UpdateError(ValueError):
 class Update:
     version: str
     url: str
-    size: int | None
+    size: Optional[int]
     digest: str
     notes: str
 
@@ -54,7 +55,7 @@ def select_update(release, current):
     tag = release.get("tag_name")
     if not isinstance(tag, str):
         raise UpdateError("Release has no version tag")
-    version = tag.removeprefix("v")
+    version = tag[1:] if tag.startswith("v") else tag
     if version_key(version) <= version_key(current):
         return None
 
@@ -103,8 +104,8 @@ def _latest_from_release_page(current):
         page = response.geturl()
     if not page.startswith(RELEASE_TAG_PREFIX):
         raise UpdateError("The latest release page did not resolve to a tag in this repository")
-    tag = page.removeprefix(RELEASE_TAG_PREFIX)
-    version = tag.removeprefix("v")
+    tag = page[len(RELEASE_TAG_PREFIX):]
+    version = tag[1:] if tag.startswith("v") else tag
     if version_key(version) <= version_key(current):
         return None
 

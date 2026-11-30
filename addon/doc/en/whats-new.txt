@@ -1,3 +1,11 @@
-Checking for updates
+What's new in version 1.1.11
 
-A manual check with no update ends with one sound and the message “No updates available. You have the latest version.”.
+- The Impress and Draw reading previews focus the document for heading navigation. Escape returns to LibreOffice.
+
+- Math uses the same preview to read formula source with NVDA+Space.
+
+From version 1.1.10
+
+- The add-on submenu under NVDA Tools now includes Visual C++ for LibreOffice. It can check a registered installation or a selected portable launcher.
+- When required libraries are missing, the add-on lists them. After confirmation, it downloads the Microsoft-signed installer for the selected architecture and opens the standard Windows installer window.
+- This build also includes the Writer Ctrl+A and caret position fixes from local build 1.1.9.

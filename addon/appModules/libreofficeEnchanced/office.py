@@ -151,8 +151,9 @@ class OfficeWorker:
         initialized = False
         office = None
         try:
-            while (request := self._requests.get()) is not None:
-                if self._closed:
+            while True:
+                request = self._requests.get()
+                if request is None or self._closed:
                     break
                 action, is_current, completed = request
                 result = None

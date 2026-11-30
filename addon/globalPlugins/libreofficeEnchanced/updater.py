@@ -11,7 +11,7 @@ import addonHandler
 import core
 import globalVars
 import gui
-from gui.message import DefaultButton, DefaultButtonSet, DialogType, MessageDialog, ReturnCode
+from gui import message as nvda_message
 from logHandler import log
 import ui
 import wx
@@ -33,18 +33,32 @@ def _play_update_sound(sound):
         log.debugWarning("Could not play a Windows updater sound", exc_info=True)
 
 
-def show_message(message, title, *, confirm=False, dialog_type=DialogType.STANDARD, sound=None):
+def show_message(message, title, *, confirm=False, error=False, sound=None):
+    """Show a message and report whether the user accepted a confirmation."""
+    dialog_class = getattr(nvda_message, "MessageDialog", None)
+    if dialog_class is None:
+        # Prevent the legacy dialog's default information or question icon/sound.
+        style = (wx.YES_NO | wx.NO_DEFAULT) if confirm else wx.OK
+        style |= (wx.ICON_ERROR if error else wx.ICON_NONE) | wx.STAY_ON_TOP
+        if sound is not None:
+            _play_update_sound(sound)
+        return nvda_message.messageBox(message, title, style) == wx.YES
+
     frame = gui.mainFrame
-    buttons = DefaultButtonSet.YES_NO.value if confirm else (DefaultButton.OK.value,)
+    dialog_type = nvda_message.DialogType.ERROR if error else nvda_message.DialogType.STANDARD
+    default_button = nvda_message.DefaultButton
+    # Windows can focus the first control on activation even after SetDefaultItem.
+    buttons = (default_button.NO.value, default_button.YES.value) if confirm else (default_button.OK.value,)
     frame.prePopup()
     try:
-        with MessageDialog(frame, message, title, dialog_type, buttons=buttons) as dialog:
+        with dialog_class(frame, message, title, dialog_type, buttons=buttons) as dialog:
             dialog.SetWindowStyleFlag(dialog.GetWindowStyleFlag() | wx.STAY_ON_TOP)
             if confirm:
-                dialog.setDefaultFocus(ReturnCode.NO)
+                dialog.setDefaultFocus(nvda_message.ReturnCode.NO)
+                dialog.setFallbackAction(nvda_message.ReturnCode.NO)
             if sound is not None:
                 _play_update_sound(sound)
-            return dialog.ShowModal()
+            return dialog.ShowModal() == nvda_message.ReturnCode.YES
     finally:
         frame.postPopup()
 
@@ -185,7 +199,7 @@ class Updater:
             message += "\n\n" + _("Download and install this update?")
             accepted = show_message(
                 message, _("Updates"), confirm=True, sound=winsound.MB_ICONEXCLAMATION,
-            ) == ReturnCode.YES
+            )
         finally:
             self._busy = False
         if accepted and not self._closed:
@@ -199,7 +213,13 @@ class Updater:
             self._error(_("Could not download or verify the update package."))
             return
         try:
-            from addonStore.install import installAddon
+            try:
+                from addonStore.install import installAddon
+            except ModuleNotFoundError as error:
+                if error.name not in {"addonStore", "addonStore.install"}:
+                    raise
+                # NVDA 2023.3 used the same installer under the private package name.
+                from _addonStore.install import installAddon
 
             with TemporaryDirectory(prefix="libreoffice-enchanced-update-") as directory:
                 path = Path(directory) / "update.nvda-addon"
@@ -218,10 +238,10 @@ class Updater:
                 _("The update is installed. Restart NVDA now?"), _("Updates"),
                 confirm=True, sound=winsound.MB_ICONEXCLAMATION,
             )
-            if restart == ReturnCode.YES:
+            if restart:
                 wx.CallAfter(core.restart)
         finally:
             self._busy = False
 
     def _error(self, message):
-        show_message(message, _("Updates"), dialog_type=DialogType.ERROR)
+        show_message(message, _("Updates"), error=True)

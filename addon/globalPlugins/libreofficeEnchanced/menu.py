@@ -1,4 +1,4 @@
-"""Expose update, website and support commands in NVDA's Tools menu."""
+"""Expose add-on commands in NVDA's Tools menu."""
 
 from functools import partial
 import os
@@ -7,7 +7,6 @@ import webbrowser
 
 import gui
 from gui.guiHelper import BoxSizerHelper
-from gui.message import DialogType
 from logHandler import log
 import wx
 
@@ -15,6 +14,7 @@ from appModules.libreofficeEnchanced.localization import language, translate as 
 
 from .accessDialog import show_accessibility_settings
 from .githubRelease import REPOSITORY_URL
+from .prerequisiteDialog import PrerequisiteDialog
 from .updater import MAX_INTERVAL, UpdatePreferences, show_message
 
 
@@ -28,6 +28,7 @@ class ToolsMenu:
         self._tray = gui.mainFrame.sysTrayIcon
         self._bindings = []
         self._updater = updater
+        self._prerequisites = PrerequisiteDialog(access_path.parent)
         self._help = Path(addon.path) / "doc" / language / "readme.html"
 
         root = wx.Menu()
@@ -38,6 +39,11 @@ class ToolsMenu:
         self._item(updates, _("Show notes for the installed version"), news.show)
         self._item(updates, _("Open latest release on GitHub"), partial(self._open_url, REPOSITORY_URL + "/releases/latest"))
         root.AppendSubMenu(updates, _("Updates"))
+
+        dependencies = wx.Menu()
+        self._item(dependencies, _("Check installed LibreOffice…"), self._prerequisites.check_installed)
+        self._item(dependencies, _("Check a portable LibreOffice copy…"), self._prerequisites.check_portable)
+        root.AppendSubMenu(dependencies, _("Visual C++ for LibreOffice"))
 
         self._item(root, _("Add-on website"), partial(self._open_url, REPOSITORY_URL))
         self._item(root, _("User guide"), self._open_help)
@@ -50,6 +56,7 @@ class ToolsMenu:
         root.AppendSubMenu(support, _("Support and contact"))
 
         self._root_item = self._tray.toolsMenu.AppendSubMenu(root, "libreoffice enchanced")
+        self._prerequisites.start()
 
     def _item(self, menu, label, action):
         item = menu.Append(wx.ID_ANY, label)
@@ -61,6 +68,7 @@ class ToolsMenu:
         self._bindings.append((item, on_menu))
 
     def close(self):
+        self._prerequisites.close()
         for item, handler in self._bindings:
             self._tray.Unbind(wx.EVT_MENU, handler=handler, source=item)
         self._tray.toolsMenu.DestroyItem(self._root_item)
@@ -86,7 +94,7 @@ class ToolsMenu:
                     self._updater.set_preferences(UpdatePreferences(startup.GetValue(), interval.GetValue()))
         except OSError:
             log.exception("Could not save libreoffice enchanced update settings")
-            show_message(_("Could not save the update settings."), _("Update settings"), dialog_type=DialogType.ERROR)
+            show_message(_("Could not save the update settings."), _("Update settings"), error=True)
         finally:
             frame.postPopup()
 
@@ -105,4 +113,4 @@ class ToolsMenu:
         self._open_error()
 
     def _open_error(self):
-        show_message(_("Could not open the page in your browser."), "libreoffice enchanced", dialog_type=DialogType.ERROR)
+        show_message(_("Could not open the page in your browser."), "libreoffice enchanced", error=True)

@@ -1,7 +1,10 @@
 """Identify one contiguous deletion from before and after text snapshots."""
 
 
-def removed_text(before: str, after: str) -> str | None:
+from typing import Optional
+
+
+def removed_text(before: str, after: str) -> Optional[str]:
     removed_length = len(before) - len(after)
     if removed_length <= 0:
         return None

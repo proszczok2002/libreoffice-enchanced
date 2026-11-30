@@ -3,7 +3,6 @@
 import core
 import gui
 from gui.guiHelper import BoxSizerHelper
-from gui.message import DialogType, ReturnCode
 from logHandler import log
 import wx
 
@@ -80,7 +79,7 @@ def show_accessibility_settings(path):
             updated.save(path)
     except OSError:
         log.exception("Could not save LibreOffice accessibility options")
-        show_message(_("Could not save the accessibility settings."), _("LibreOffice Accessibility Center"), dialog_type=DialogType.ERROR)
+        show_message(_("Could not save the accessibility settings."), _("LibreOffice Accessibility Center"), error=True)
         return
     finally:
         frame.postPopup()
@@ -88,5 +87,5 @@ def show_accessibility_settings(path):
     if show_message(
         _("Accessibility settings were saved. Restart NVDA now to apply them?"),
         _("LibreOffice Accessibility Center"), confirm=True,
-    ) == ReturnCode.YES:
+    ):
         wx.CallAfter(core.restart)

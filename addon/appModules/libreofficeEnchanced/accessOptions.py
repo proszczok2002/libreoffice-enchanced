@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import FrozenSet
 
 from logHandler import log
 
@@ -53,7 +54,7 @@ SETTING_KEYS = frozenset(
 
 @dataclass(frozen=True)
 class AccessOptions:
-    disabled: frozenset[str] = frozenset()
+    disabled: FrozenSet[str] = frozenset()
 
     def checked(self, key):
         return key not in self.disabled
@@ -91,7 +92,10 @@ def write_json(path, data):
         temporary.replace(path)
     finally:
         if temporary is not None:
-            temporary.unlink(missing_ok=True)
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
 
 
 _active = AccessOptions()

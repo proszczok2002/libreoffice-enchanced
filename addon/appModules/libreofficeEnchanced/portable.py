@@ -10,21 +10,35 @@ from threading import Thread
 from types import SimpleNamespace
 import winreg
 
-import psutil
+try:
+    import psutil
+except ModuleNotFoundError as error:
+    if error.name != "psutil":
+        raise
+    psutil = None
 
 
-def process_launch_info(pid):
-    # Use the process behind NVDA's LibreOffice accessibility objects.
+def _process_details(pid):
+    if psutil is None:
+        from .windowsProcesses import process_details
+        return process_details(pid)
     try:
         process = psutil.Process(pid)
-        path = Path(process.exe())
+        path = process.exe()
         argv = process.cmdline()
         peers = sum(
             (item.info["name"] or "").lower() == "soffice.bin"
             for item in psutil.process_iter(["name"])
         )
+        return path, argv, peers
     except psutil.Error as error:
         raise OSError("Could not inspect the focused LibreOffice process") from error
+
+
+def process_launch_info(pid):
+    # Use the process behind NVDA's LibreOffice accessibility objects.
+    image, argv, peers = _process_details(pid)
+    path = Path(image)
     if not path.is_absolute() or path.name.lower() not in ("soffice.bin", "soffice.exe"):
         raise LookupError("The focused process is not a LibreOffice executable")
     bootstrap = ("-env:UserInstallation=", "-env:INIFILENAME=")

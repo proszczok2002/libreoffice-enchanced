@@ -140,5 +140,19 @@
   "What is new in libreoffice enchanced {version}": "Co nowego w libreoffice enchanced {version}",
   "Accessibility settings…": "Ustawienia dostępności…",
   "Show notes for the installed version": "Pokaż opis zainstalowanej wersji",
-  "Loading elements…": "Wczytywanie elementów…"
+  "Loading elements…": "Wczytywanie elementów…",
+  "Visual C++ for LibreOffice": "Visual C++ dla LibreOffice",
+  "Check installed LibreOffice…": "Sprawdź zainstalowane LibreOffice…",
+  "Check a portable LibreOffice copy…": "Sprawdź kopię portable LibreOffice…",
+  "Choose soffice.exe or LibreOfficePortable.exe": "Wybierz soffice.exe albo LibreOfficePortable.exe",
+  "Windows executables (*.exe)|*.exe": "Programy Windows (*.exe)|*.exe",
+  "A LibreOffice Visual C++ check or download is already in progress.": "Trwa już sprawdzanie lub pobieranie Visual C++ dla LibreOffice.",
+  "Could not check the Visual C++ runtime for this copy of LibreOffice.": "Nie udało się sprawdzić bibliotek Visual C++ dla tej kopii LibreOffice.",
+  "No registered LibreOffice installation was found. To check a portable copy, choose its program file.": "Nie znaleziono zarejestrowanej instalacji LibreOffice. Aby sprawdzić kopię portable, wybierz jej plik programu.",
+  "No missing Visual C++ runtime files were detected for LibreOffice ({architecture}).": "Nie wykryto brakujących bibliotek Visual C++ dla LibreOffice ({architecture}).",
+  "LibreOffice ({architecture}) is missing the following Visual C++ runtime files.\n\n{files}\n\nLibreOffice program file\n{program}": "LibreOffice ({architecture}) potrzebuje następujących bibliotek Visual C++.\n\n{files}\n\nPlik programu LibreOffice\n{program}",
+  "Download the signed Visual C++ installer from Microsoft and open it? Windows may ask for administrator permission.": "Pobrać podpisany instalator Visual C++ od Microsoftu i go otworzyć? Windows może poprosić o uprawnienia administratora.",
+  "Downloading the signed Microsoft Visual C++ installer.": "Pobieranie podpisanego instalatora Microsoft Visual C++.",
+  "Could not download or verify the Microsoft Visual C++ installer.": "Nie udało się pobrać lub zweryfikować instalatora Microsoft Visual C++.",
+  "Windows could not open the installer. The verified installer was saved at {path}.": "Windows nie otworzył instalatora. Zweryfikowany plik zapisano pod ścieżką {path}."
 }

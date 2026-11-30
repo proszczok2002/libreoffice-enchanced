@@ -5,6 +5,7 @@ import api
 import appModuleHandler
 import config
 import core
+import eventHandler
 import globalPluginHandler
 import globalVars
 import inputCore
@@ -47,6 +48,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             self._news_timer = wx.CallLater(1200, news.show_after_update)
 
     def _register_app_module(self):
+        adopted = []
         with appModuleHandler._getAppModuleLock:
             for executable in self.executables:
                 appModuleHandler.registerExecutableWithAppModule(executable, "libreofficeEnchanced")
@@ -56,15 +58,31 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
                     # Keep its identity, since accessibility objects hold references to it.
                     from appModules.libreofficeEnchanced import AppModule
 
-                    AppModule._initialize_office_access(module)
                     module.__class__ = AppModule
+                    module._initialize_office_access()
                     # Scripts are bound per instance by NVDA's usual constructor.
                     module.bindGestures({
-                        gesture: name.removeprefix("script_")
+                        gesture: name[len("script_"):]
                         for name, method in vars(AppModule).items()
                         if name.startswith("script_")
                         for gesture in method.gestures
                     })
+                    adopted.append(module)
+        if adopted:
+            core.callLater(0, self._refresh_adopted_focus, adopted)
+
+    def _refresh_adopted_focus(self, adopted):
+        focus = api.getFocusObject()
+        if not self._registered or focus is None or not any(focus.appModule is module for module in adopted):
+            return
+        fresh = api.getDesktopObject().objectWithFocus()
+        # Existing objects still have the old overlay. Resolve the real focus
+        # again without taking focus back from another window.
+        if (
+            fresh is not None and fresh.appModule is focus.appModule
+            and fresh.windowHandle == focus.windowHandle and api.getFocusObject() is focus
+        ):
+            eventHandler.queueEvent("gainFocus", fresh)
 
     def _observe_formatting(self, gesture):
         if not isinstance(gesture, KeyboardInputGesture) or gesture.isModifier:
@@ -85,7 +103,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         if not isinstance(module, AppModule) or not module.editing_writer(focus.windowHandle):
             return True
         bound = gesture.script
-        if bound is not None and getattr(bound, "__func__", None) is not SymphonyDocument.script_changeTextFormatting:
+        native_format = getattr(SymphonyDocument, "script_changeTextFormatting", None)
+        if bound is not None and (native_format is None or getattr(bound, "__func__", None) is not native_format):
             return True
 
         # Observe the shortcut while NVDA and Writer keep their ordinary key handling.

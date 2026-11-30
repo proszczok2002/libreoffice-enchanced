@@ -159,13 +159,11 @@ class ReleasePageFallbackTest(unittest.TestCase):
     def test_skips_rest_until_github_allows_another_request(self):
         headers = {"Retry-After": "90", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1120"}
         clock = 50
-        with (
-            patch.object(client, "time", return_value=1000),
-            patch.object(client, "monotonic", side_effect=lambda: clock),
-            patch.object(client, "_open", side_effect=[
-                self.http_error(429, headers), self.page(), self.page(), BytesIO(json.dumps(release()).encode()),
-            ]) as opened,
-        ):
+        with patch.object(client, "time", return_value=1000), patch.object(
+            client, "monotonic", side_effect=lambda: clock,
+        ), patch.object(client, "_open", side_effect=[
+            self.http_error(429, headers), self.page(), self.page(), BytesIO(json.dumps(release()).encode()),
+        ]) as opened:
             self.assertIsNone(client.latest_update("1.0"))
             clock = 169
             self.assertIsNone(client.latest_update("1.0"))

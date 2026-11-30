@@ -14,6 +14,7 @@ class CalcWindowTests(unittest.TestCase):
             "script": lambda **_kwargs: lambda method: method,
             "_": lambda text: text,
             "CATEGORY": "test",
+            "SAY_ALL_OPTIONS": {},
             "DIRECTIONS": {"rightArrow": (1, 0)},
             "SYSTEM_WIN32": 1,
             "winUser": SimpleNamespace(GA_ROOT=2, getAncestor=lambda window, _: {11: 10}.get(window, window)),
@@ -33,7 +34,7 @@ class CalcWindowTests(unittest.TestCase):
         document = SimpleNamespace(kind="calc", controller=controller)
         office = SimpleNamespace(current=lambda: document)
         self.app._grid_move(self.gesture)
-        action = self.app._submit_view.call_args.args[0]
+        action = self.app._submit_view.call_args[0][0]
         action(office)
         container.getWindowHandle.assert_called_once_with((), 1)
         return document

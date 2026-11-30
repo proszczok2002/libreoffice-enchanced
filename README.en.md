@@ -6,13 +6,19 @@ An NVDA add-on for reading and editing in LibreOffice on Windows. Writer gains w
 
 ## Installation
 
-NVDA 2026.3 is required. The add-on supports MSI installations of LibreOffice and PortableApps distributions with working bundled UNO support.
+The public 1.1.8 release requires NVDA 2026.3. The add-on supports LibreOffice MSI installations and PortableApps distributions with working bundled UNO support.
+
+Local build 1.1.9 sets the installation minimum to NVDA 2023.3 for Windows compatibility testing. Support for a particular LibreOffice build is verified through separate navigation, selection and update scenarios.
 
 1. Download the `.nvda-addon` package from [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
 2. In NVDA, open **Tools → Add-on Store → Install from file** and select the package. You can also open the downloaded file in Windows.
 3. Restart NVDA when prompted. The new package upgrades an earlier installation of the add-on.
 
 The add-on uses Polish when the Windows display language is Polish and English for other Windows display languages. Standard NVDA announcements and system buttons use the language settings of NVDA or Windows.
+
+### Visual C++ for LibreOffice
+
+In local build 1.1.10, open NVDA Tools, libreoffice enchanced and the Visual C++ for LibreOffice submenu. Check the registered installation or select `LibreOfficePortable.exe` or `soffice.exe`. The add-on checks the registered installation in the background after startup. If required libraries are missing, it reports their names and the program's architecture. Confirm to download and open the official Microsoft-signed installer. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
 
 ## Writer
 

@@ -1,5 +1,49 @@
 # Zmiany / Changelog
 
+## 1.1.11 RC1 (wydanie testowe / prerelease)
+
+### Polski
+
+- Podgląd do czytania w Impressie i Draw otwiera się z fokusem w treści, żeby od razu można było nawigować po nagłówkach. Escape zamyka podgląd i wraca do dokumentu.
+- Math używa tego samego okna do odczytu źródła formuły pod NVDA+Spacja.
+- Dodatek zachowuje kontrolę Visual C++ i poprawki odczytu Writera z wersji 1.1.10.
+
+### English
+
+- Reading previews in Impress and Draw open with focus in the document, ready for heading navigation. Escape closes the preview and returns to LibreOffice.
+- Math uses the same accessible window to read formula source with NVDA+Space.
+- The Visual C++ check and Writer reading changes from 1.1.10 carry forward.
+
+## 1.1.10 (robocza / local candidate)
+
+### Polski
+
+- W Narzędziach NVDA, w menu dodatku, jest podmenu „Visual C++ dla LibreOffice”. Można sprawdzić zarejestrowane LibreOffice albo wskazać launcher kopii portable.
+- Gdy brakuje bibliotek, dodatek wymienia je i po potwierdzeniu pobiera podpisany instalator Microsoftu dla wybranej architektury. Następnie otwiera zwykłe okno instalatora Windows.
+- Wersja zawiera również poprawki Ctrl+A i położenia kursora Writera z roboczej wersji 1.1.9.
+
+### English
+
+- The add-on submenu under NVDA Tools now includes Visual C++ for LibreOffice. It can check a registered installation or a selected portable launcher.
+- When required libraries are missing, the add-on lists them. After confirmation, it downloads the Microsoft-signed installer for the selected architecture and opens the standard Windows installer window.
+- This build also includes the Writer Ctrl+A and caret position fixes from local build 1.1.9.
+
+## 1.1.9 (robocza / local candidate)
+
+### Polski
+
+- W trybie fokusu Writer liczy zaznaczony tekst na podstawie zakresów dokumentu. Zaznaczenie całej tabeli zachowuje obsługę natywną.
+- Dodatek odświeża fokus, gdy LibreOffice było już otwarte przy starcie NVDA.
+- Przy powrocie do edycji w Writerze kursor trafia we właściwe miejsce także w tekście zawierającym emoji i znaki spoza podstawowego zakresu Unicode.
+- Robocza zgodność ze starszym NVDA obejmuje anulowanie odczytu, okna aktualizacji i instalator dodatków.
+
+### English
+
+- In focus mode, Writer counts selected text from the document's selection ranges. Selecting the whole table keeps native handling.
+- The add-on refreshes focus when LibreOffice is already open as NVDA starts.
+- When returning to editing in Writer, the caret lands at the correct position in text containing emoji and characters outside the basic Unicode range.
+- Compatibility work for older NVDA versions covers stopping reading, update dialogs, and the add-on installer.
+
 ## 1.1.8
 
 ### Polski

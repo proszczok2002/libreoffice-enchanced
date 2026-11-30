@@ -2,6 +2,7 @@
 
 import ast
 from collections import deque
+from inspect import signature
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
@@ -88,6 +89,7 @@ class WriterAsyncTests(unittest.TestCase):
             "_": lambda text: text,
             "WriterElementsList": None,
             "Event": Event,
+            "signature": signature,
             "StoryBrowseMode": BrowseMode,
             "SymphonyDocument": type("SymphonyDocument", (), {}),
             "api": SimpleNamespace(getFocusObject=lambda: self.focus),
@@ -186,7 +188,7 @@ class WriterAsyncTests(unittest.TestCase):
         self.assertEqual(self.writer.script_reload.test_gesture, "kb:NVDA+f5")
         self.assertIs(self.writer.selection, full)
         self.writer.makeTextInfo.assert_called_with(self.position_all)
-        self.assertEqual([entry.args for entry in self.count_selection.call_args_list], [(12,), (12,)])
+        self.assertEqual([args for args, _ in self.count_selection.call_args_list], [(12,), (12,)])
 
     def test_selection_overlay_wraps_only_a_native_document(self):
         native_document, selection_document = object(), object()
@@ -277,6 +279,38 @@ class WriterAsyncTests(unittest.TestCase):
         self.writer._speech_canceled()
 
         read.completed(None)
+        self._run_timer()
+
+        self.assertFalse(read.is_current())
+        self.say_all.readText.assert_not_called()
+        self.spoken.assert_not_called()
+
+    def test_say_all_dispatches_through_either_nvda_api(self):
+        received = []
+        def legacy_read(cursor, start, next_line, shouldUpdateCaret=True):
+            received.append((cursor, start, next_line, shouldUpdateCaret))
+
+        def modern_read(cursor, start, next_line, shouldUpdateCaret=True, startedFromScript=False):
+            received.append((cursor, start, next_line, shouldUpdateCaret, startedFromScript))
+
+        for read in (legacy_read, modern_read):
+            self.say_all.readText = read
+            self.writer._read_text("table", 17, "next", shouldUpdateCaret=True)
+        self.assertEqual(received, [("table", 17, "next", True), ("table", 17, "next", True, True)])
+
+    def test_legacy_speech_cancel_key_invalidates_a_queued_read_result(self):
+        namespace = self.writer._check_pending_browse.__globals__
+        namespace["pre_speechCanceled"] = None
+        namespace["inputCore"].InputGesture = SimpleNamespace(SPEECHEFFECT_CANCEL="cancel")
+        gesture = KeyboardGesture("kb:control", is_modifier=True)
+        gesture.speechEffectWhenExecuted = "cancel"
+        self.writer.read_from_edit_caret()
+        read = self.worker.jobs.popleft()
+
+        self.assertTrue(self.writer._check_pending_browse(gesture))
+        read.completed(None)
+        callback, args = self.callbacks.popleft()
+        callback(*args)
         self._run_timer()
 
         self.assertFalse(read.is_current())

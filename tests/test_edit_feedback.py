@@ -11,6 +11,7 @@ FUNCTIONS = {
     "selected_text",
     "count_selected_characters",
     "accessible_selection_count",
+    "compound_text_editor",
     "_full_selection_count",
     "scan_writer_selection",
     "speak_selection_count",

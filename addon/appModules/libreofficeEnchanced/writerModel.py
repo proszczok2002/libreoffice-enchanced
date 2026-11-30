@@ -1,6 +1,7 @@
 """Browse Writer's full document while leaving the edit caret under Writer's control."""
 
 from collections import defaultdict
+from inspect import signature
 from pathlib import Path
 import re
 from threading import Event
@@ -25,7 +26,10 @@ from IAccessibleHandler import IA2
 from keyboardHandler import KeyboardInputGesture
 from logHandler import log
 from speech import sayAll
-from speech.extensions import pre_speechCanceled
+try:
+    from speech.extensions import pre_speechCanceled
+except ImportError:
+    pre_speechCanceled = None
 from speech.speech import getPropertiesSpeech
 from textInfos.offsets import Offsets
 from scriptHandler import script
@@ -245,8 +249,8 @@ class WriterDocument:
         anchor = self.anchors.get(block.start)
         if anchor is None:
             return False
-        prefix = block.text[:max(0, offset - block.start)]
-        count = len(prefix.encode("utf-16-le", errors="surrogatepass")) // 2
+        # Both the review story and UNO count Unicode code points.
+        count = max(0, min(offset - block.start, len(block.text)))
         cursor = anchor.getText().createTextCursorByRange(anchor.getStart())
         while count:
             length = min(count, 32767)
@@ -464,7 +468,8 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
         self._snapshot = None
         self._load_request = None
         self._move_request = None
-        pre_speechCanceled.register(self._speech_canceled)
+        if pre_speechCanceled is not None:
+            pre_speechCanceled.register(self._speech_canceled)
         inputCore.decide_executeGesture.register(self._check_pending_browse)
 
     def __contains__(self, obj):
@@ -491,21 +496,30 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
             self._release_snapshot(token)
 
     def _check_pending_browse(self, gesture):
+        if not isinstance(gesture, KeyboardInputGesture):
+            return True
         request = self._load_request
+        if (
+            pre_speechCanceled is None and gesture.speechEffectWhenExecuted == inputCore.InputGesture.SPEECHEFFECT_CANCEL
+        ):
+            if self.passThrough:
+                self._move_request = None
+            if request is not None and request[0] == "read" and not request[1].is_set():
+                request[1].set()
+                queueHandler.queueFunction(queueHandler.eventQueue, self._cancel_request, request)
         if (
             request is not None
             and request[0] == "browse"
             and not request[1].is_set()
-            and isinstance(gesture, KeyboardInputGesture)
             and not gesture.isModifier
             and "kb:nvda+space" not in gesture.normalizedIdentifiers
         ):
             # The key will run in focus mode. Discard the snapshot it might invalidate.
             request[1].set()
-            queueHandler.queueFunction(queueHandler.eventQueue, self._cancel_browse, request)
+            queueHandler.queueFunction(queueHandler.eventQueue, self._cancel_request, request)
         return True
 
-    def _cancel_browse(self, request):
+    def _cancel_request(self, request):
         if self._load_request is request:
             self._cancel_loading()
 
@@ -520,7 +534,8 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
         self._move_request = None
 
     def terminate(self):
-        pre_speechCanceled.unregister(self._speech_canceled)
+        if pre_speechCanceled is not None:
+            pre_speechCanceled.unregister(self._speech_canceled)
         inputCore.decide_executeGesture.unregister(self._check_pending_browse)
         self.event_treeInterceptor_loseFocus()
         self._release_snapshot(self._snapshot)
@@ -627,7 +642,7 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
         self._load_story(
             "read",
             self._start_reading,
-            lambda: sayAll.SayAllHandler.readText(sayAll.CURSOR.CARET, startedFromScript=True),
+            lambda: self._read_text(sayAll.CURSOR.CARET),
         )
 
     def _start_reading(self, offset):
@@ -636,10 +651,14 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
             start = next_writer_reading_chunk(caret)
         except StopIteration:
             return
-        sayAll.SayAllHandler.readText(
-            sayAll.CURSOR.TABLE, start, next_writer_reading_chunk,
-            shouldUpdateCaret=True, startedFromScript=True,
-        )
+        self._read_text(sayAll.CURSOR.TABLE, start, next_writer_reading_chunk, shouldUpdateCaret=True)
+
+    @staticmethod
+    def _read_text(*args, **options):
+        read = sayAll.SayAllHandler.readText
+        if "startedFromScript" in signature(read).parameters:
+            options["startedFromScript"] = True
+        read(*args, **options)
 
     def makeTextInfo(self, position):
         if self.passThrough and self.story is not None and isinstance(position, Offsets):
