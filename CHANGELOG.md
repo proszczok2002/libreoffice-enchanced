@@ -1,5 +1,17 @@
 # Zmiany / Changelog
 
+## 1.1.12
+
+### English
+
+- Added German, Croatian, French, Russian and Spanish translations for the add-on interface, bundled guide and update notes.
+- The add-on uses the Windows display language when NVDA starts and falls back to English for other languages.
+
+### Polski
+
+- Dodano niemiecki, chorwacki, francuski, rosyjski i hiszpański w menu, oknach, instrukcji oraz opisie zmian.
+- Przy uruchomieniu NVDA dodatek wybiera język wyświetlania Windows. Przy pozostałych językach używa angielskiego.
+
 ## 1.1.11
 
 ### Polski

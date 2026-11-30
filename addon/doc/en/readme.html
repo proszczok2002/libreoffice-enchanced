@@ -4,7 +4,7 @@
 <body>
 <h1>libreoffice enchanced</h1>
 <p>Read and navigate documents in installed LibreOffice or LibreOffice Portable on Windows. The add-on connects to the copy of LibreOffice that owns the active window.</p>
-<p>The add-on selects its language when NVDA starts. Its messages and dialogs use Polish when the Windows display language is Polish and English for every other Windows display language. Standard NVDA announcements use NVDA's language setting.</p>
+<p>The add-on uses the Windows display language when NVDA starts. It supports English, Polish, German, Croatian, French, Russian and Spanish. For other Windows display languages, it uses English. Restart NVDA after an update to load the appropriate language. Standard NVDA announcements use NVDA's language setting.</p>
 <h2>Writer</h2>
 <p>Press <kbd>NVDA+Space</kbd> to switch between browse mode and focus mode, even when automatic browse mode is off. Use the regular <kbd>Insert</kbd> or numpad <kbd>Insert</kbd> with Num Lock off, as configured in NVDA. In browse mode, use <kbd>H</kbd> or <kbd>1</kbd>–<kbd>6</kbd> for headings, <kbd>K</kbd> or <kbd>Tab</kbd> for links, and <kbd>T</kbd> for tables. Hold <kbd>Shift</kbd> to go backwards. <kbd>Enter</kbd> activates the current link, including links in and to a table of contents. <kbd>Ctrl+Alt+Arrow keys</kbd> move through table cells. <kbd>NVDA+F7</kbd> opens the Elements List, and <kbd>NVDA+F5</kbd> forces a fresh read of the document.</p>
 <p>When a saved document from a local drive first receives focus, the add-on prepares its contents in the background. It reuses the prepared contents as long as the document is unchanged. After editing, opening browse mode again or starting Say All reads the current contents.</p>
@@ -28,9 +28,9 @@
 <p>After an update and NVDA restart, the release notes open in a read-only text field. Press Tab to reach the Copy to clipboard and Close buttons. Read the notes again under <strong>Updates → Show notes for the installed version</strong>.</p>
 <p>Open <kbd>NVDA+N</kbd> and choose <strong>Tools → libreoffice enchanced</strong>. Under <strong>Updates</strong>, use <strong>Check now…</strong>, <strong>Update settings…</strong> or <strong>Open latest release on GitHub</strong>. That command opens the release in your browser. The default is to check about 10 seconds after NVDA starts and every 60 minutes. An interval of 0 turns off periodic checks. The startup setting is separate. A manual check with no update plays one sound with the message “No updates available. You have the latest version.”. The information sound also signals the start of a download. The warning sound accompanies update offers and restart messages.</p>
 <p>The updater asks before downloading and installing a new stable release from GitHub. It checks SHA-256 and uses the NVDA installer, which offers to restart NVDA. <strong>Add-on website</strong> opens GitHub. <strong>Support and contact</strong> offers PayPal, Revolut, the author website and the issue tracker.</p>
-<p><a href="https://github.com/proszczok2002/libreoffice-enchanced/blob/main/README.en.md">Documentation and source code on GitHub</a></p>
+<p><a href="https://github.com/proszczok2002/libreoffice-enchanced/blob/main/README.md">Documentation and source code on GitHub</a></p>
 <h2>Installation</h2>
-<p>In NVDA's Add-on Store, choose Install from file and open the <code>.nvda-addon</code>. Restart NVDA. You can leave the Writer document open.</p>
+<p>In NVDA's Add-on Store, choose Install from external source and open the <code>.nvda-addon</code>. Restart NVDA. You can leave the Writer document open.</p>
 <h2>Visual C++ for LibreOffice</h2>
 <p>Under NVDA Tools, libreoffice enchanced, check the required Visual C++ libraries for the registered installation or select <code>LibreOfficePortable.exe</code> or <code>soffice.exe</code>. If libraries are missing, the add-on lists them and asks before downloading and opening a Microsoft-signed installer for the selected architecture. <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist">Microsoft Visual C++ Redistributable information</a></p>
 </body>

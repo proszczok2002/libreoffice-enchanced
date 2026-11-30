@@ -1,11 +1,5 @@
-Co nowego w wersji 1.1.11
+Co nowego w wersji 1.1.12
 
-- Podgląd w Impressie i Draw oddaje fokus treści. Możesz od razu nawigować po nagłówkach. Escape wraca do dokumentu.
+Dodatek jest teraz dostępny także po niemiecku, chorwacku, francusku, rosyjsku i hiszpańsku. Przy uruchomieniu NVDA wybiera język wyświetlania Windows, a dla pozostałych języków używa angielskiego.
 
-- Ten sam podgląd otwiera źródło formuły w Math pod NVDA+Spacja.
-
-Z wersji 1.1.10
-
-- W Narzędziach NVDA, w menu dodatku, jest podmenu „Visual C++ dla LibreOffice”. Można sprawdzić zarejestrowane LibreOffice albo wskazać launcher kopii portable.
-- Gdy brakuje bibliotek, dodatek wymienia je i po potwierdzeniu pobiera podpisany instalator Microsoftu dla wybranej architektury. Następnie otwiera zwykłe okno instalatora Windows.
-- Wersja zawiera również poprawki Ctrl+A i położenia kursora Writera z roboczej wersji 1.1.9.
+Menu, okna, instrukcja i opis zmian są dostępne w siedmiu językach.

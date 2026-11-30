@@ -1,11 +1,5 @@
-What's new in version 1.1.11
+What's new in version 1.1.12
 
-- The Impress and Draw reading previews focus the document for heading navigation. Escape returns to LibreOffice.
+The add-on is now available in German, Croatian, French, Russian and Spanish as well as English and Polish. It uses the Windows display language when NVDA starts and falls back to English for other languages.
 
-- Math uses the same preview to read formula source with NVDA+Space.
-
-From version 1.1.10
-
-- The add-on submenu under NVDA Tools now includes Visual C++ for LibreOffice. It can check a registered installation or a selected portable launcher.
-- When required libraries are missing, the add-on lists them. After confirmation, it downloads the Microsoft-signed installer for the selected architecture and opens the standard Windows installer window.
-- This build also includes the Writer Ctrl+A and caret position fixes from local build 1.1.9.
+The menus, dialogs, user guide and release notes are available in all seven languages.

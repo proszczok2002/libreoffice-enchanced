@@ -1,0 +1,3 @@
+Novosti u verziji 1.1.12
+
+Dodatak sada podržava sedam jezika. Pri pokretanju NVDA odabire jezik poruka, dijaloških okvira i pomoći prema jeziku prikaza sustava Windows. Podržani su engleski, poljski, njemački, hrvatski, francuski, ruski i španjolski. Za ostale jezike prikaza upotrebljava se engleski.

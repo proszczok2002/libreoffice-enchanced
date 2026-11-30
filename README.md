@@ -1,90 +1,94 @@
 # libreoffice enchanced
 
-[English documentation](README.en.md) · [Pobierz najnowsze wydanie](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest) · [Zmiany](CHANGELOG.md)
+[English](README.md) · [Polski](README.pl.md) · [Deutsch](README.de.md) · [Hrvatski](README.hr.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Español](README.es.md)
 
-Dodatek NVDA do czytania i edycji w LibreOffice dla Windows. W Writerze zapewnia tryb przeglądania z nawigacją jak po stronie internetowej, zwykły tryb fokusu do pisania, odczyt formatowania i czytanie od kursora do końca dokumentu. Obsługuje także Calc, Impress, Draw, Base i Math.
+[Download the latest release](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest) · [Release notes](CHANGELOG.md)
 
-## Instalacja
+An NVDA add-on for reading and editing in LibreOffice on Windows. Writer gains web-style browse mode, focus mode for editing, formatting announcements and continuous reading from the caret. The add-on also supports Calc, Impress, Draw, Base and Math.
 
-Wersja 1.1.11 instaluje się od NVDA 2023.3. Próby interaktywne wykonano na NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatek obsługuje LibreOffice z instalatora MSI i wydania PortableApps z dołączonym, działającym UNO.
+## Installation
 
-Jeśli dodatek jest już zainstalowany, w NVDA otwórz **Narzędzia → libreoffice enchanced → Aktualizacje → Sprawdź teraz…**. Potwierdź pobranie i uruchom ponownie NVDA, gdy pojawi się pytanie.
+Version 1.1.12 can be installed on NVDA 2023.3 or later. Interactive tests used NVDA 2026.3.1 with LibreOffice 26.8.3.1. The add-on supports LibreOffice MSI installations and PortableApps distributions with working bundled UNO support.
 
-1. Pobierz paczkę z rozszerzeniem `.nvda-addon` z [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
-2. W NVDA otwórz **Narzędzia → Sklep z dodatkami → Zainstaluj z pliku** i wskaż paczkę. Możesz też otworzyć pobrany plik w systemie Windows.
-3. Uruchom ponownie NVDA, gdy zaproponuje to instalator. Nowa paczka aktualizuje wcześniejszą instalację dodatku.
+If the add-on is already installed, open **NVDA Tools → libreoffice enchanced → Updates → Check now…**. Confirm the download and restart NVDA when prompted.
 
-Dodatek wybiera polski, gdy język wyświetlania Windows jest polski. Przy każdym innym języku Windows używa angielskiego. Standardowe komunikaty NVDA i przyciski systemowe używają ustawień NVDA lub Windows.
+1. Download the `.nvda-addon` package from [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
+2. In NVDA, open **Tools → Add-on store → Install from external source** and select the package. You can also open the downloaded file in Windows.
+3. Restart NVDA when prompted. The new package upgrades an earlier installation of the add-on.
 
-### Visual C++ dla LibreOffice
+The add-on uses the Windows display language. It supports English, Polish, German, Croatian, French, Russian and Spanish, with English for any other language. Restart NVDA after updating to load the appropriate language in the menus, guide and release notes. Standard NVDA announcements and system buttons use the language settings of NVDA or Windows.
 
-Otwórz Narzędzia NVDA, menu libreoffice enchanced i podmenu „Visual C++ dla LibreOffice”. Możesz sprawdzić zarejestrowane LibreOffice albo wskazać plik `LibreOfficePortable.exe` lub `soffice.exe`. Po starcie dodatek sprawdza zarejestrowane wydanie w tle. Gdy wykryje brak, podaje nazwy bibliotek i architekturę programu. Pobranie i otwarcie oficjalnego, podpisanego instalatora Microsoftu wymaga potwierdzenia. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
+### Visual C++ for LibreOffice
+
+Open NVDA Tools, libreoffice enchanced and the Visual C++ for LibreOffice submenu. Check the registered installation or select `LibreOfficePortable.exe` or `soffice.exe`. The add-on checks the registered installation in the background after startup. If required libraries are missing, it reports their names and the program's architecture. Confirm to download and open the official Microsoft-signed installer. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
 
 ## Writer
 
-| Polecenie | Działanie |
+| Command | Action |
 | --- | --- |
-| `NVDA+Spacja` | Przełącza tryb fokusu i przeglądania. Po powrocie do fokusu kursor edycji przechodzi do czytanego miejsca. |
-| `H` i `1`–`6` | W przeglądaniu skaczą do nagłówka lub do nagłówka wskazanego poziomu. `Shift` odwraca kierunek. |
-| `K` lub `Tab`, potem `Enter` | Przechodzi do łącza i je aktywuje. Obsługuje łącza do spisu treści i z powrotem do rozdziałów. |
-| `T`, potem `Ctrl+Alt+strzałki` | Przechodzi do tabeli i po jej komórkach, w tym scalonych. NVDA odczytuje tekst, pozycję i dostępne nagłówki. |
-| `NVDA+F7` | Otwiera listę łączy, nagłówków, tabel i komentarzy. |
-| `NVDA+F5` | Wymusza ponowny odczyt dokumentu w trybie przeglądania. |
-| `NVDA+Strzałka w dół` w układzie desktop, `NVDA+A` w układzie laptop | Czyta od bieżącej pozycji do końca. W fokusie kursor edycji podąża za odczytem. |
-| `NVDA+F` | Odczytuje formatowanie przy kursorze przeglądu. |
+| `NVDA+Space` | Switches between focus and browse modes. Returning to focus moves the edit caret to the reading position. |
+| `H` and `1`–`6` | In browse mode, jump to a heading or to a specified heading level. Add `Shift` to go backwards. |
+| `K` or `Tab`, then `Enter` | Finds and activates a link, including links to the table of contents and from the contents to sections. |
+| `T`, then `Ctrl+Alt+Arrow keys` | Finds a table and moves between cells, including merged cells. NVDA reports text, cell position and available headers. |
+| `NVDA+F7` | Opens the list of links, headings, tables and comments. |
+| `NVDA+F5` | Forces a fresh read of the document in browse mode. |
+| `NVDA+Down Arrow` with desktop layout, `NVDA+A` with laptop layout | Reads from the current position to the end. In focus mode, the edit caret follows the reading position. |
+| `NVDA+F` | Reports formatting at the review cursor. |
 
-Po otwarciu zapisanego dokumentu z lokalnego dysku dodatek zaczyna przygotowywać jego treść w tle, gdy dokument dostaje fokus. Gotowy odczyt jest ponownie używany, dopóki dokument się nie zmieni. Po edycji nowe przeglądanie lub „Czytaj wszystko” odczytuje aktualną treść.
+When a saved document from a local drive first receives focus, the add-on prepares its contents in the background. It reuses the prepared contents as long as the document is unchanged. After editing, opening browse mode again or starting Say All reads the current contents.
 
-Przy dłuższym odczycie NVDA mówi „Przygotowywanie dokumentu Writera”. Poczekaj na potwierdzenie trybu, odświeżenia lub rozpoczęcie czytania. Jeśli przerwiesz przygotowanie, wydaj polecenie ponownie po powrocie do dokumentu.
+For a longer scan, NVDA says “Preparing the Writer document.” Wait for the mode or refresh confirmation, or for reading to start. If you interrupt preparation, repeat the command when you return to the document.
 
-Użyj klawisza NVDA skonfigurowanego w czytniku, na przykład zwykłego `Insert` lub `Insert` z klawiatury numerycznej przy wyłączonym Num Lock. W fokusie strzałki czytają bieżący tekst oraz poziomy nagłówków. Ustawienia formatowania dokumentu w NVDA sterują odczytem atrybutów. Włączone zgłaszanie numerów stron podaje numer przy zmianie strony.
+Use the NVDA modifier configured in NVDA, such as regular `Insert` or numpad `Insert` with Num Lock off. In focus mode, arrows read the current text and heading levels. NVDA's document formatting settings control formatting announcements. When page reporting is enabled, the page number is spoken as it changes.
 
-Writer wykonuje zwykłe skróty edycji. Dodatek odczytuje wynik `Ctrl+E`, `Ctrl+L`, `Ctrl+R` i `Ctrl+J` dla wyrównania, `Ctrl+B`, `Ctrl+I`, `Ctrl+U` i `Ctrl+D` dla formatowania znaków, `Ctrl+Shift+P` i `Ctrl+Shift+B` dla indeksów oraz `Ctrl+0`–`Ctrl+5` dla stylów akapitów. Odczytuje też nowy rozmiar czcionki po jej zmianie obsługiwanym skrótem. Przy następnym naciśnięciu klawisza rezygnuje ze spóźnionego komunikatu.
+Writer handles the usual editing gestures. The add-on reports the result of `Ctrl+E`, `Ctrl+L`, `Ctrl+R` and `Ctrl+J` for alignment, `Ctrl+B`, `Ctrl+I`, `Ctrl+U` and `Ctrl+D` for character formatting, `Ctrl+Shift+P` and `Ctrl+Shift+B` for superscript and subscript, and `Ctrl+0`–`Ctrl+5` for paragraph styles. It also reads the new font size after a supported font-size gesture. A subsequent key press suppresses an outdated announcement.
 
-## Pozostałe aplikacje
+## Other applications
 
-| Aplikacja | Funkcje |
+| Application | Features |
 | --- | --- |
-| Calc | `NVDA+Spacja` włącza lub wyłącza czytanie komórek. Użyj strzałek albo `Ctrl+Alt+strzałki`. `NVDA+F7` otwiera listę arkuszy, wykresów, formuł, notatek i pól. `NVDA+Alt+C` czyta notatkę, powtórzenie otwiera jej tekst. `NVDA+Shift+C` i `NVDA+Shift+R` ustawiają na bieżącą sesję kolumnę i wiersz nagłówków. Powtórzenie usuwa wybrany nagłówek. |
-| Impress i Draw | `NVDA+Spacja` otwiera treść slajdów lub stron, `Escape` wraca do dokumentu. `NVDA+F7` pokazuje slajdy, strony i obiekty w odpowiednim kontekście. W pokazie Impress strzałki zmieniają slajd, a `Ctrl+Shift+S` przełącza treść i notatki prelegenta. |
-| Base | W widoku danych tabeli `NVDA+Spacja` przełącza czytanie siatki, `Ctrl+Alt+strzałki` przechodzą po komórkach, a `NVDA+F7` otwiera bieżący wiersz do odczytu. |
-| Math | `NVDA+Spacja` lub `NVDA+F7` otwiera tekst źródłowy bieżącej formuły. |
+| Calc | `NVDA+Space` enters or leaves cell review. Use arrows or `Ctrl+Alt+Arrow keys`. `NVDA+F7` lists sheets, charts, formulas, notes and form fields. `NVDA+Alt+C` reads a cell note. Press twice to open its text. `NVDA+Shift+C` and `NVDA+Shift+R` set column and row headers for the session. Press twice to clear the corresponding header. |
+| Impress and Draw | `NVDA+Space` opens slide or page contents for reading, and `Escape` returns to the document. `NVDA+F7` opens an elements list for slides, pages and objects where applicable. During an Impress slide show, arrow keys move between slides and `Ctrl+Shift+S` switches between content and speaker notes. |
+| Base | In a table data view, `NVDA+Space` toggles grid review, `Ctrl+Alt+Arrow keys` move through cells and `NVDA+F7` opens the current row for reading. |
+| Math | `NVDA+Space` or `NVDA+F7` opens the source of the current formula as text. |
 
-W edytorach tekstu wszystkich sześciu aplikacji `Ctrl+A` podaje liczbę zaznaczonych znaków. W Writerze działa w trybie fokusu i przeglądania. Zaznaczenie można skopiować przez `Ctrl+C`. W siatce Calc `Ctrl+A` zaznacza komórki według zasad arkusza.
+In the text editors of all six applications, `Ctrl+A` reports the selected character count. In Writer it works in focus and browse mode. Use `Ctrl+C` to copy the selection. In the Calc grid, `Ctrl+A` selects cells according to the spreadsheet's usual rules.
 
-## Centrum dostępności
+## Accessibility Center
 
-W menu **NVDA > Narzędzia > libreoffice enchanced > Ustawienia dostępności…** jest karta Ogólne oraz karty Writer, Calc, Impress, Draw, Base i Math. Każdą aplikację można wyłączyć osobno. Na kartach wybierasz także ułatwienia, z których korzystasz. Potwierdź przyciskiem OK i uruchom ponownie NVDA, żeby zastosować zmiany.
+Open **NVDA > Tools > libreoffice enchanced > Accessibility settings…**. The General tab controls all enhancements and automatic release notes. The Writer, Calc, Impress, Draw, Base and Math tabs let you disable individual application modules and choose the features you use. Choose OK and restart NVDA to apply the changes.
 
-Po aktualizacji i restarcie NVDA otwiera opis zmian z dołączonej dokumentacji w języku dodatku. Fokus od razu trafia do pola tylko do odczytu. Klawiszem Tab przejdziesz do przycisków „Skopiuj do schowka” i „Zamknij”. Możesz wrócić do niego przez **Aktualizacje > Pokaż opis zainstalowanej wersji**. Przełącznik automatycznego otwierania opisu jest w karcie Ogólne.
+After an update and restart, NVDA opens the bundled release notes for the installed version once. Focus starts in the read-only text field. Press Tab to reach the Copy to clipboard and Close buttons. Read the notes again under **Updates > Show notes for the installed version**.
 
-## Aktualizacje, strona i wsparcie
+## Updates, website and support
 
-Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
+Press `NVDA+N` and open **Tools → libreoffice enchanced**.
 
-- W **Aktualizacje** są **Sprawdź teraz…**, **Ustawienia aktualizacji…** oraz **Otwórz najnowsze wydanie na GitHubie**. Ta pozycja otwiera GitHuba w przeglądarce. Domyślnie dodatek sprawdza około 10 sekund po starcie NVDA i co 60 minut. Pole startu działa osobno, a odstęp `0` wyłącza sprawdzanie okresowe. Ręczne sprawdzanie jest dostępne cały czas.
-- Przy nowszej wersji NVDA podaje numer wydania i pyta o pobranie oraz instalację. Dźwięk ostrzeżenia Windows towarzyszy ofercie i komunikatom o restarcie. Ręczne sprawdzenie bez nowej wersji daje jeden dźwięk oraz komunikat „Brak dostępnych aktualizacji. Masz najnowszą wersję.”. Dźwięk informacji sygnalizuje też rozpoczęcie pobierania i trwającą operację. Po zaakceptowaniu pobiera pakiet, sprawdza rozmiar i SHA-256, a instalator NVDA proponuje restart po przygotowaniu aktualizacji.
-- **Strona dodatku** prowadzi do tego repozytorium. Ten sam adres jest zapisany w metadanych używanych przez opcję **Otwórz stronę dodatku** w Sklepie NVDA. **Instrukcja** otwiera pomoc dołączoną do paczki.
-- W **Wsparcie i kontakt** są PayPal, Revolut, strona autora i zgłoszenia w repozytorium. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Strona Proszczoka](https://proszczok.pl/) · [Zgłoś problem](https://github.com/proszczok2002/libreoffice-enchanced/issues)
+- **Updates** offers **Check now…**, **Update settings…** and **Open latest release on GitHub**. That command opens the release in your browser. By default, the add-on checks about 10 seconds after NVDA starts and every 60 minutes. The startup option is separate. An interval of `0` disables periodic checks. A manual check is always available. The Windows warning sound accompanies the update offer and restart messages. A manual check with no update plays one sound with the message “No updates available. You have the latest version.”. The information sound also accompanies a download starting or a message about an operation already running.
+- When a new version is available, NVDA reports the version and asks before downloading and installing. After confirmation, the add-on downloads the package, checks its size and SHA-256, and hands it to NVDA. NVDA offers to restart after staging the update.
+- **Add-on website** opens this repository. The same URL is in the metadata used by **Open add-on website** in the NVDA Add-on Store. **User guide** opens the bundled help.
+- **Support and contact** offers PayPal, Revolut, the author website and the repository issue tracker. [PayPal](https://paypal.me/proszczok) · [Revolut](https://revolut.me/r_rosiejka) · [Proszczok's website](https://proszczok.pl/) · [Report an issue](https://github.com/proszczok2002/libreoffice-enchanced/issues)
 
-## Jak to działa
+## How it works
 
-- Moduł aplikacji rozszerza obsługę LibreOffice wbudowaną w NVDA. Do zwykłej edycji pozostawia obsługę IAccessible2 i rzeczywisty kursor Writera. Tryb przeglądania buduje zakresy tekstu z modelu UNO, dostarcza NVDA strukturę dokumentu i mapuje czytane miejsce na kursor edycji. [Przewodnik dla deweloperów NVDA](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [Kod modułu LibreOffice w NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
-- Żądania UNO są wykonywane na osobnym wątku. Obejmuje to strukturę i ruchy kursora Writera, odczyt komórek, rozpoznanie pokazu, dane slajdów, listy elementów, wiersze bazy i źródło wzoru. NVDA przetwarza fokus i gesty podczas oczekiwania. Writer pobiera właściwości grupami i używa indeksu zakresów do odszukania kursora.
-- UNO dostarcza strukturę tekstu, numerację, style, tabele, hiperłącza i model pozostałych programów pakietu. Dodatek łączy się przez lokalny potok Windows bieżącego użytkownika, gdy LibreOffice ma dołączonego Pythona. Ta sama droga obsługuje wydania przenośne i osobne profile. Przy braku dołączonego Pythona pojedyncza zarejestrowana instalacja może udostępniać UNO przez COM. To żądanie również odbywa się w tle. Proces powiązany z oknem określa, do której kopii LibreOffice dodatek wysyła żądanie. Pierwsze połączenie przez potok może potrwać kilka sekund. [LibreOffice SDK](https://api.libreoffice.org/) · [Model dokumentu](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [Kursor widoku](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [Kod interfejsu UNO w LibreOffice](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [Rejestracja UNO w COM](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
-- Aktualizator sprawdza publiczne `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest`. Używa wyłącznie stabilnych wydań, porównuje wersje numerycznie i przyjmuje paczkę tego wydania z SHA-256 podaną w metadanych zasobu GitHuba. Po pobraniu sprawdza też identyfikator i wersję w manifeście. Wbudowany instalator NVDA sprawdza zgodność z API NVDA. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Zasoby wydania](https://docs.github.com/en/rest/releases/assets)
-- Dokumenty i formatowanie dodatku są odczytywane lokalnie. Zapytania aktualizatora pobierają metadane i plik wydania po HTTPS. Ustawienia aktualizacji są zapisywane w profilu NVDA. Odnośniki wsparcia otwierają wybraną stronę w domyślnej przeglądarce.
+UNO commands are processed on a worker thread. This covers Writer document preparation, Calc and Base grids, presentation and drawing content, element lists, and formula source. When bundled Python is available, the worker uses a private UNO connection to the focused LibreOffice instance.
 
-## Budowanie i rozwój
+- The application module extends NVDA's built-in LibreOffice support. Native IAccessible2 objects and Writer's physical caret handle normal editing. Browse mode builds text ranges from the UNO document model, exposes document structure to NVDA and maps the reading position back to the edit caret. [NVDA Developer Guide](https://api.nvaccess.org/releases/2026.2/documentation/developerGuide.html#packaging-code-as-nvda-add-ons) · [LibreOffice module in NVDA](https://github.com/nvaccess/nvda/blob/master/source/appModules/soffice.py)
+- Writer’s UNO document scan and UNO caret operations run in the background. This keeps a long scan off NVDA’s main thread. The add-on fetches properties in groups where UNO supports it and uses a range index to locate the caret.
+- UNO supplies document structure, numbering, styles, tables, hyperlinks and the models of the other LibreOffice applications. The add-on connects through a local Windows pipe for the current user when LibreOffice includes its bundled Python. This connection also supports portable builds and separate profiles. When bundled Python is unavailable, a single registered installation can expose UNO through COM. That request also runs in the background. The process owning the active window determines which LibreOffice instance receives the request. Establishing the first pipe connection can take a few seconds. [LibreOffice SDK](https://api.libreoffice.org/) · [Document model](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextDocument.html) · [View cursor](https://api.libreoffice.org/docs/idl/ref/interfacecom_1_1sun_1_1star_1_1text_1_1XTextViewCursor.html) · [LibreOffice UNO interface source](https://github.com/LibreOffice/core/blob/master/offapi/com/sun/star/text/XTextDocument.idl) · [UNO COM registration](https://api.libreoffice.org/docs/idl/ref/servicecom_1_1sun_1_1star_1_1bridge_1_1OleApplicationRegistration.html)
+- The updater requests the public `GET /repos/proszczok2002/libreoffice-enchanced/releases/latest` endpoint. It uses stable releases, compares versions numerically and checks the package against the SHA-256 in GitHub's release asset metadata. It also verifies the add-on ID and release version in the manifest. NVDA's installer checks NVDA API compatibility. [GitHub Latest Release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [Release assets](https://docs.github.com/en/rest/releases/assets)
+- Document contents and formatting are read locally. The updater makes HTTPS requests for release metadata and the package. Update settings are stored in the NVDA configuration directory. Support links open the selected page in the default browser.
+
+## Building and development
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.8.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.12.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 
-Skrypt budowania używa biblioteki standardowej Pythona. Tworzy paczkę, sumę SHA-256 i katalog językowy z `translations/pl.json`. `addon/appModules/libreofficeEnchanced` zawiera integrację NVDA z LibreOffice, a `addon/globalPlugins/libreofficeEnchanced` menu i aktualizator. `tools/make_fixtures.py` tworzy przykładowe dokumenty do testów.
+The build uses the Python standard library. It creates the package, SHA-256 file and language catalogs from `translations/*.json`. `addon/appModules/libreofficeEnchanced` contains the NVDA integration with LibreOffice. `addon/globalPlugins/libreofficeEnchanced` contains the menu and updater. `tools/make_fixtures.py` creates sample documents for testing.
 
-Do następnego stabilnego wydania zwiększ numer w `addon/manifest.ini`, zbuduj paczkę i opublikuj tag `v<wersja>` z plikiem `libreoffice-enchanced-<wersja>.nvda-addon`. Dodaj sumę SHA-256 dla pobierania ręcznego. Oznacz wydanie jako najnowsze po sprawdzeniu zasobu i SHA-256 zwracanej przez GitHub.
+For the next stable release, bump the version in `addon/manifest.ini`, build the package and publish tag `v<version>` with the exact asset `libreoffice-enchanced-<version>.nvda-addon`. Attach the SHA-256 file for manual downloads. Mark the release as latest after checking the asset and GitHub's SHA-256 metadata.
 
-Kod źródłowy i paczka są na licencji GNU GPL 2.0 lub nowszej (`GPL-2.0-or-later`). [Pełny tekst licencji](LICENSE)
+The source code and package are licensed under GNU GPL version 2 or later (`GPL-2.0-or-later`). [Full license text](LICENSE)

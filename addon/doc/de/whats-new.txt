@@ -1,0 +1,3 @@
+Neuerungen in Version 1.1.12
+
+Die Erweiterung unterstützt jetzt sieben Sprachen. Beim Start von NVDA verwendet sie die Windows-Anzeigesprache für ihre Meldungen, Dialoge und Hilfetexte. Unterstützt werden Englisch, Polnisch, Deutsch, Kroatisch, Französisch, Russisch und Spanisch. Für andere Anzeigesprachen verwendet sie Englisch.
