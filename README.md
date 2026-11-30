@@ -6,9 +6,9 @@ Dodatek NVDA do czytania i edycji w LibreOffice dla Windows. W Writerze zapewnia
 
 ## Instalacja
 
-Publiczne wydanie 1.1.8 wymaga NVDA 2026.3. Dodatek obsługuje LibreOffice z instalatora MSI i wydania PortableApps z dołączonym, działającym UNO.
+Wersja 1.1.11 instaluje się od NVDA 2023.3. Próby interaktywne wykonano na NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatek obsługuje LibreOffice z instalatora MSI i wydania PortableApps z dołączonym, działającym UNO.
 
-Robocza wersja 1.1.9 ma próg instalacji NVDA 2023.3 do prób zgodności na Windows. Zgodność konkretnej wersji LibreOffice zależy od przebiegu opisanych scenariuszy, w tym nawigacji, odczytu zaznaczeń i aktualizacji.
+Jeśli dodatek jest już zainstalowany, w NVDA otwórz **Narzędzia → libreoffice enchanced → Aktualizacje → Sprawdź teraz…**. Potwierdź pobranie i uruchom ponownie NVDA, gdy pojawi się pytanie.
 
 1. Pobierz paczkę z rozszerzeniem `.nvda-addon` z [GitHub Releases](https://github.com/proszczok2002/libreoffice-enchanced/releases/latest).
 2. W NVDA otwórz **Narzędzia → Sklep z dodatkami → Zainstaluj z pliku** i wskaż paczkę. Możesz też otworzyć pobrany plik w systemie Windows.
@@ -18,7 +18,7 @@ Dodatek wybiera polski, gdy język wyświetlania Windows jest polski. Przy każd
 
 ### Visual C++ dla LibreOffice
 
-W roboczej wersji 1.1.10 otwórz Narzędzia NVDA, menu libreoffice enchanced i podmenu „Visual C++ dla LibreOffice”. Możesz sprawdzić zarejestrowane LibreOffice albo wskazać plik `LibreOfficePortable.exe` lub `soffice.exe`. Po starcie dodatek sprawdza zarejestrowane wydanie w tle. Gdy wykryje brak, podaje nazwy bibliotek i architekturę programu. Pobranie i otwarcie oficjalnego, podpisanego instalatora Microsoftu wymaga potwierdzenia. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
+Otwórz Narzędzia NVDA, menu libreoffice enchanced i podmenu „Visual C++ dla LibreOffice”. Możesz sprawdzić zarejestrowane LibreOffice albo wskazać plik `LibreOfficePortable.exe` lub `soffice.exe`. Po starcie dodatek sprawdza zarejestrowane wydanie w tle. Gdy wykryje brak, podaje nazwy bibliotek i architekturę programu. Pobranie i otwarcie oficjalnego, podpisanego instalatora Microsoftu wymaga potwierdzenia. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)
 
 ## Writer
 

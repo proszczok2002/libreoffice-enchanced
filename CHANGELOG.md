@@ -1,6 +1,6 @@
 # Zmiany / Changelog
 
-## 1.1.11 RC1 (wydanie testowe / prerelease)
+## 1.1.11
 
 ### Polski
 
