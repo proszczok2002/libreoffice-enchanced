@@ -8,7 +8,7 @@ An NVDA add-on for reading and editing in LibreOffice on Windows. Writer gains w
 
 ## Installation
 
-Version 1.1.12 can be installed on NVDA 2023.3 or later. Interactive tests used NVDA 2026.3.1 with LibreOffice 26.8.3.1. The add-on supports LibreOffice MSI installations and PortableApps distributions with working bundled UNO support.
+Version 1.1.13 can be installed on NVDA 2023.3 or later. Interactive tests used NVDA 2026.3.1 with LibreOffice 26.8.3.1. The add-on supports LibreOffice MSI installations and PortableApps distributions with working bundled UNO support.
 
 If the add-on is already installed, open **NVDA Tools → libreoffice enchanced → Updates → Check now…**. Confirm the download and restart NVDA when prompted.
 
@@ -83,7 +83,7 @@ UNO commands are processed on a worker thread. This covers Writer document prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.12.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.13.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

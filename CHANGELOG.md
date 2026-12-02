@@ -1,5 +1,19 @@
 # Zmiany / Changelog
 
+## 1.1.13
+
+### English
+
+- In Writer's focus mode, NVDA announces a heading's level and text together.
+- When the Left or Right Arrow moves the caret to a different paragraph, NVDA reads the character at the new position. This also applies when moving across an empty line.
+- Improved the character count announced after Ctrl+A when focus moves within the document or Writer takes longer to report the selection.
+
+### Polski
+
+- W trybie fokusu Writera NVDA czyta poziom nagłówka i jego tekst w jednym komunikacie.
+- Gdy lewa lub prawa strzałka przenosi kursor do innego akapitu, NVDA czyta znak w nowym miejscu. Dotyczy to także przejść przez pusty wiersz.
+- Poprawiono podawanie liczby zaznaczonych znaków po Ctrl+A, także gdy fokus przechodzi w inne miejsce dokumentu lub Writer z opóźnieniem zgłasza zaznaczenie.
+
 ## 1.1.12
 
 ### English

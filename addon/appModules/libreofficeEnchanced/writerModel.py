@@ -15,6 +15,7 @@ import browseMode
 import config
 import controlTypes
 import core
+import eventHandler
 import inputCore
 import queueHandler
 import speech
@@ -30,7 +31,7 @@ try:
     from speech.extensions import pre_speechCanceled
 except ImportError:
     pre_speechCanceled = None
-from speech.speech import getPropertiesSpeech
+from speech.speech import getPropertiesSpeech, getTextInfoSpeech
 from textInfos.offsets import Offsets
 from scriptHandler import script
 
@@ -400,7 +401,31 @@ class WriterOfficeConnection(OfficeConnection):
 
 
 class WriterEditingText(TextSelectionFeedback, SymphonyText):
-    """Speak a line when the edit caret moves to a different text object."""
+    """Report the edit caret when Writer changes accessible text objects."""
+
+    def _caretScriptPostMovedHelper(self, speakUnit, gesture, info=None):
+        if (
+            info is None
+            and speakUnit == textInfos.UNIT_CHARACTER
+            and isinstance(gesture, KeyboardInputGesture)
+            and not gesture.modifiers
+            and gesture.mainKeyName in ("leftArrow", "rightArrow")
+            and self.appModule.editing_writer(self.windowHandle)
+        ):
+            # A paragraph boundary queues focus on a new text object. Let that
+            # specific focus event speak the character at its own caret.
+            target = eventHandler.lastQueuedFocusObject
+            if (
+                isinstance(target, WriterEditingText)
+                and target != self
+                and target.appModule is self.appModule
+                and target.windowHandle == self.windowHandle
+                and eventHandler.isPendingEvents("gainFocus", target)
+            ):
+                target._writer_focus_unit = speakUnit
+                speech.clearTypedWordBuffer()
+                return
+        return super()._caretScriptPostMovedHelper(speakUnit, gesture, info)
 
     def _edit_speech_owner(self):
         root = getattr(self.appModule, "writer_root", None)
@@ -419,6 +444,7 @@ class WriterEditingText(TextSelectionFeedback, SymphonyText):
         self._edit_speech_owner()._writerEditSpeechState = state
 
     def reportFocus(self):
+        unit = vars(self).pop("_writer_focus_unit", textInfos.UNIT_LINE)
         if self._suppress_selection_focus():
             return
         if not self.appModule.editing_writer(self.windowHandle):
@@ -431,16 +457,23 @@ class WriterEditingText(TextSelectionFeedback, SymphonyText):
             if not info.isCollapsed:
                 speech.speakPreselectedText(info.text)
                 return
-            info.expand(textInfos.UNIT_LINE)
+            info.expand(unit)
             reason = controlTypes.OutputReason.CARET
-            if self.role == Role.HEADING and config.conf["documentFormatting"]["reportHeadings"]:
-                speech.speak(getPropertiesSpeech(
+            if (
+                unit == textInfos.UNIT_LINE and self.role == Role.HEADING
+                and config.conf["documentFormatting"]["reportHeadings"]
+            ):
+                heading = getPropertiesSpeech(
                     reason=reason, role=self.role, positionInfo_level=self.positionInfo.get("level"),
-                ))
-            speech.speakTextInfo(info, unit=textInfos.UNIT_LINE, reason=reason)
+                )
+                for sequence in getTextInfoSpeech(info, unit=unit, reason=reason):
+                    speech.speak(heading + sequence)
+                    heading = []
+            else:
+                speech.speakTextInfo(info, unit=unit, reason=reason)
         except (RuntimeError, *OFFICE_ERRORS):
             # Writer may already have moved the caret out of this object.
-            log.debugWarning("Could not read the new Writer caret line", exc_info=True)
+            log.debugWarning("Could not read the new Writer caret position", exc_info=True)
 
 
 class WriterReadingTextInfo(StoryTextInfo):
@@ -670,6 +703,11 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
     def event_treeInterceptor_gainFocus(self):
         if not self.passThrough:
             return super().event_treeInterceptor_gainFocus()
+        root = self.rootNVDAObject
+        if root.appModule.text_selection_pending(root.windowHandle, include_reported=True):
+            braille.handler.handleGainFocus(self)
+            self.initAutoSelectDetection()
+            return
         if not isinstance(api.getFocusObject(), WriterEditingText):
             return SymphonyDocument.event_treeInterceptor_gainFocus(self)
         # The focused text object speaks the selection or line once.

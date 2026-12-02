@@ -1,5 +1,7 @@
-What's new in version 1.1.12
+What's new in version 1.1.13
 
-The add-on is now available in German, Croatian, French, Russian and Spanish as well as English and Polish. It uses the Windows display language when NVDA starts and falls back to English for other languages.
+In Writer's focus mode, NVDA announces a heading's level and text together.
 
-The menus, dialogs, user guide and release notes are available in all seven languages.
+When the Left or Right Arrow moves the caret to a different paragraph, NVDA reads the character at the new position. This also applies when moving across an empty line.
+
+Improved the character count announced after Ctrl+A when focus moves within the document or Writer takes longer to report the selection.

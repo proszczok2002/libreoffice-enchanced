@@ -68,6 +68,7 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
     def complete(self, controller, before_deliver=None):
         args, _kwargs = self.app.office_background.submit.call_args
         action, is_current, completed = args
+        self.app._current_document.reset_mock()
         self.app._current_document.return_value = SimpleNamespace(controller=controller)
         result = action(self.office)
         self.app._current_document.assert_called_once_with(self.office, "writer", self.request[0])
@@ -105,12 +106,20 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
         self.spoken.assert_not_called()
         self.assertIsNone(self.app._text_selection)
 
-    def test_unavailable_uno_starts_the_fallback_only_once(self):
+    def test_unavailable_uno_retries_before_starting_the_fallback_only_once(self):
         self.app._fetch_writer_selection(self.request)
+        for _attempt in range(2):
+            self.complete(Proxy(getSelection=lambda: None))
+            self.app._scan_writer_selection.assert_not_called()
+            self.assertEqual(len(self.timers), 2)
+            _delay, retry, *args = self.timers.pop()
+            retry(*args)
+
         self.complete(Proxy(getSelection=lambda: None))
-        self.run_timer()
+
         self.app._scan_writer_selection.assert_called_once_with(self.request)
         self.spoken.assert_not_called()
+        self.assertEqual(len(self.timers), 1)
 
     def test_table_selection_does_not_trigger_a_partial_text_count(self):
         self.app._fetch_writer_selection(self.request)

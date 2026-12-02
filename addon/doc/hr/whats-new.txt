@@ -1,3 +1,7 @@
-Novosti u verziji 1.1.12
+Novosti u verziji 1.1.13
 
-Dodatak sada podržava sedam jezika. Pri pokretanju NVDA odabire jezik poruka, dijaloških okvira i pomoći prema jeziku prikaza sustava Windows. Podržani su engleski, poljski, njemački, hrvatski, francuski, ruski i španjolski. Za ostale jezike prikaza upotrebljava se engleski.
+U modusu fokusa u Writeru NVDA odjednom čita razinu i tekst naslova.
+
+Kad se kursor strelicom ulijevo ili udesno premjesti u drugi odlomak, NVDA čita znak na novom položaju. To vrijedi i pri prelasku preko praznog retka.
+
+Poboljšana je najava broja označenih znakova nakon pritiska prečaca Ctrl+A, uključujući slučajeve kad se fokus premjesti unutar dokumenta ili Writer s odgodom prijavi označeni tekst.

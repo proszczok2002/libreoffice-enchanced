@@ -1,5 +1,7 @@
-Co nowego w wersji 1.1.12
+Co nowego w wersji 1.1.13
 
-Dodatek jest teraz dostępny także po niemiecku, chorwacku, francusku, rosyjsku i hiszpańsku. Przy uruchomieniu NVDA wybiera język wyświetlania Windows, a dla pozostałych języków używa angielskiego.
+W trybie fokusu Writera NVDA czyta poziom nagłówka i jego tekst w jednym komunikacie.
 
-Menu, okna, instrukcja i opis zmian są dostępne w siedmiu językach.
+Gdy lewa lub prawa strzałka przenosi kursor do innego akapitu, NVDA czyta znak w nowym miejscu. Dotyczy to także przejść przez pusty wiersz.
+
+Poprawiono podawanie liczby zaznaczonych znaków po Ctrl+A, także gdy fokus przechodzi w inne miejsce dokumentu lub Writer z opóźnieniem zgłasza zaznaczenie.

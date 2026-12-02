@@ -8,7 +8,7 @@ Ovaj dodatak za NVDA omogućuje čitanje i uređivanje dokumenata u LibreOfficeu
 
 ## Instalacija
 
-Verziju 1.1.12 možete instalirati ako imate NVDA 2023.3 ili noviji. Dosadašnje interaktivne provjere provedene su uz NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatak podržava LibreOffice instaliran putem paketa MSI i izdanja PortableApps s ispravnom ugrađenom podrškom za UNO.
+Verziju 1.1.13 možete instalirati ako imate NVDA 2023.3 ili noviji. Dosadašnje interaktivne provjere provedene su uz NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatak podržava LibreOffice instaliran putem paketa MSI i izdanja PortableApps s ispravnom ugrađenom podrškom za UNO.
 
 Ako je dodatak već instaliran, u izborniku NVDA odaberite **Alati → libreoffice enchanced → Ažuriranja → Provjeri sada…**. Potvrdite preuzimanje i ponovno pokrenite NVDA kada se pojavi upit.
 
@@ -83,7 +83,7 @@ Naredbe UNO obrađuju se u pozadinskoj dretvi. Tako se pripremaju dokumenti Writ
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.12.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.13.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

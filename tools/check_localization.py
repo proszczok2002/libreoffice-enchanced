@@ -92,10 +92,10 @@ def load_class(archive, name, class_name, namespace):
     return namespace[class_name]
 
 
-def check_after_upgrade(archive, installed, locale, translate, version):
+def check_after_upgrade(archive, installed, locale, translate, version, previous_version):
     install_dir = Path(installed)
     addon = SimpleNamespace(name="libreoffice enchanced", path=install_dir, version=version, manifest={"version": version})
-    previous = SimpleNamespace(name=addon.name, path=install_dir / "previous", version="1.1.11", isPendingInstall=False)
+    previous = SimpleNamespace(name=addon.name, path=install_dir / "previous", version=previous_version, isPendingInstall=False)
     log = Mock()
     handler = SimpleNamespace(getCodeAddon=lambda: addon, getAvailableAddons=lambda: (previous,))
     install = {}
@@ -144,6 +144,7 @@ def check_after_upgrade(archive, installed, locale, translate, version):
 
 def main():
     pack = Path(sys.argv[1]).resolve()
+    previous_version = sys.argv[2] if len(sys.argv) > 2 else "1.1.11"
     with ZipFile(pack) as archive, TemporaryDirectory(prefix="lo-addon-locale-") as installed:
         assert archive.testzip() is None
         version = re.search(r'^version = "([0-9.]+)"\r?$', archive.read("manifest.ini").decode("utf-8"), re.MULTILINE)[1]
@@ -166,7 +167,7 @@ def main():
 
         for windows_locale, expected in zip(WINDOWS_LANGUAGES, LANGUAGES):
             translate = check_selection(code, module_path, messages[expected], windows_locale, expected)
-            check_after_upgrade(archive, installed, expected, translate, version)
+            check_after_upgrade(archive, installed, expected, translate, version, previous_version)
         variants = {
             "DE_at": "de", "HR": "hr", "fr_CA": "fr", "ES-mx": "es", "ru_UA": "ru",
             "PL": "pl", "en_GB": "en", "it-IT": "en", "sr-Latn-RS": "en", "ja-JP": "en", None: "en", "": "en",
@@ -174,7 +175,7 @@ def main():
         for windows_locale, expected in variants.items():
             translate = check_selection(code, module_path, messages[expected], windows_locale, expected)
             if windows_locale == "it-IT":
-                check_after_upgrade(archive, installed, expected, translate, version)
+                check_after_upgrade(archive, installed, expected, translate, version, previous_version)
         if sys.platform == "win32":
             actual = windows_ui_language()
             primary = actual.replace("_", "-").split("-", 1)[0].lower()

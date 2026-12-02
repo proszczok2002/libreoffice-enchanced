@@ -1,3 +1,7 @@
-Novedades de la versión 1.1.12
+Novedades de la versión 1.1.13
 
-El complemento incorpora cinco idiomas: alemán, croata, francés, ruso y español. Se mantienen el inglés y el polaco. Al iniciarse NVDA, el complemento selecciona el idioma de visualización de Windows. Si ese idioma no figura entre los siete disponibles, utiliza el inglés.
+En el modo foco de Writer, NVDA anuncia en un solo mensaje el nivel y el texto del encabezado.
+
+Al pasar a otro párrafo con la flecha izquierda o derecha, NVDA lee el carácter en la nueva posición del cursor. Esto también se aplica al pasar por una línea en blanco.
+
+Se ha mejorado el anuncio del número de caracteres seleccionados tras pulsar Ctrl+A, incluso si el foco se desplaza dentro del documento o Writer tarda en notificar la selección.

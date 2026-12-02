@@ -1,3 +1,7 @@
-Nouveautés de la version 1.1.12
+Nouveautés de la version 1.1.13
 
-L’extension est désormais disponible en allemand, en croate, en français, en russe et en espagnol, en plus de l’anglais et du polonais. Au démarrage de NVDA, elle choisit la langue d’affichage de Windows. Si celle-ci ne figure pas parmi les sept langues prises en charge, l’extension utilise l’anglais.
+Dans Writer, en mode formulaire, NVDA annonce le niveau du titre et son texte dans le même message.
+
+Quand une flèche gauche ou droite déplace le curseur vers un autre paragraphe, NVDA lit le caractère à la nouvelle position. Cela fonctionne aussi lorsque le curseur franchit une ligne vide.
+
+L’annonce du nombre de caractères sélectionnés après Ctrl+A a été améliorée, y compris si le focus se déplace dans le document ou si Writer tarde à signaler la sélection.

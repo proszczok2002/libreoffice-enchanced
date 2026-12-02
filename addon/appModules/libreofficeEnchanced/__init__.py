@@ -136,7 +136,9 @@ class AppModule(SofficeAppModule):
                 )
                 if self.writer_root is not None:
                     self.kind = "writer"
-            self.is_grid = obj.role in GRID_ROLES
+            # Writer tables are part of the text document. Moving to a
+            # table cell can be a focus event during native Ctrl+A.
+            self.is_grid = self.kind != "writer" and obj.role in GRID_ROLES
             possible_show = self.kind is None and obj.windowClassName in ("SALFRAME", "SALTMPSUBFRAME")
         check_show = allowed("impress", "impressSlides") and (self.kind == "impress" or possible_show)
         self.in_show = showing and check_show
@@ -468,7 +470,11 @@ class AppModule(SofficeAppModule):
         return True
 
     def _is_writer_selection(self, focus):
-        return self.kind == "writer" and self.writer_root is not None and isinstance(focus, WriterEditingText)
+        if not isinstance(focus, WriterEditingText) or focus.appModule is not self:
+            return False
+        return isinstance(focus.treeInterceptor, WriterBrowseMode) or (
+            self.kind == "writer" and self.writer_root is not None and self.window == focus.windowHandle
+        ) or window_kind(focus.windowHandle) == "writer"
 
     def _selection_feedback_focus(self):
         focus = api.getFocusObject()
@@ -479,9 +485,8 @@ class AppModule(SofficeAppModule):
     def _writer_selection_focus(self):
         focus = api.getFocusObject()
         if (
-            self.kind != "writer" or self.writer_root is None or not allowed("writer", "textEditing")
-            or not isinstance(focus, WriterEditingText) or focus.appModule is not self
-            or focus.windowHandle != self.window or controlTypes.State.PROTECTED in focus.states
+            not allowed("writer", "textEditing") or not self._is_writer_selection(focus)
+            or controlTypes.State.PROTECTED in focus.states
         ):
             return None
         mode = focus.treeInterceptor
@@ -504,9 +509,10 @@ class AppModule(SofficeAppModule):
             gesture.send()
             return
         request = (focus.windowHandle, object())
+        writer = self._is_writer_selection(focus)
         self._text_selection = request
         gesture.send()
-        if self._is_writer_selection(focus):
+        if writer:
             core.callLater(45, self._fetch_writer_selection, request)
         else:
             core.callLater(45, self._count_editor_selection, request, focus)
@@ -534,7 +540,7 @@ class AppModule(SofficeAppModule):
         else:
             self._text_selection = None
 
-    def _fetch_writer_selection(self, request):
+    def _fetch_writer_selection(self, request, attempt=0):
         if self._text_selection is not request:
             return
         window, _token = request
@@ -550,10 +556,16 @@ class AppModule(SofficeAppModule):
         def completed(count):
             if count is STRUCTURAL_SELECTION:
                 self._text_selection = None
-            elif count is None:
-                self._scan_writer_selection(request)
-            else:
+                return
+            if count is not None:
                 self._report_writer_selection(request, count)
+            if self._text_selection is request:
+                # The native selection can still be collapsed while Writer is
+                # processing Ctrl+A. Recheck before relying on IA2.
+                if attempt < 2:
+                    core.callLater(65, self._fetch_writer_selection, request, attempt + 1)
+                else:
+                    self._scan_writer_selection(request)
 
         def expire():
             if current():
@@ -561,7 +573,8 @@ class AppModule(SofficeAppModule):
 
         # A slow UNO reply can still cover more text than the visible IA2 flow.
         # Use that flow for a count only after UNO reports that it is unavailable.
-        core.callLater(5000, expire)
+        if not attempt:
+            core.callLater(5000, expire)
         self.office_background.submit(read, current, completed)
 
     def _scan_writer_selection(self, request):
