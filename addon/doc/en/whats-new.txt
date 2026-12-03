@@ -1,7 +1,7 @@
-What's new in version 1.1.13
+What's new in version 1.1.14
 
-In Writer's focus mode, NVDA announces a heading's level and text together.
+In Writer, NVDA announces the number of selected characters even when you press Ctrl+C immediately after Ctrl+A.
 
-When the Left or Right Arrow moves the caret to a different paragraph, NVDA reads the character at the new position. This also applies when moving across an empty line.
+Ctrl+A uses the mode that is active when the command runs. This also applies when switching between focus and browse mode.
 
-Improved the character count announced after Ctrl+A when focus moves within the document or Writer takes longer to report the selection.
+Counting is more reliable when Writer delivers selection information late or when focus briefly moves within the document. Fallback counting can include empty paragraphs within the selection.

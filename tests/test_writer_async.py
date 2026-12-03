@@ -118,6 +118,7 @@ class WriterAsyncTests(unittest.TestCase):
         module = SimpleNamespace(
             writer_worker=self.worker,
             writer_cache_key=Mock(return_value=self.cache_key),
+            script_officeSelectText=Mock(),
         )
         root = SimpleNamespace(appModule=module)
         self.writer = writer_class("WriterBrowseMode", namespace)(root)
@@ -177,6 +178,7 @@ class WriterAsyncTests(unittest.TestCase):
         self.assertFalse(self.callbacks)
 
     def test_select_all_preserves_full_virtual_range_and_repeats_its_count(self):
+        self._open_browse()
         self.writer.story = SimpleNamespace(length=14, text="Alpha test\r\nz\n")
         full = object()
         self.writer.makeTextInfo = Mock(return_value=full)
@@ -189,6 +191,46 @@ class WriterAsyncTests(unittest.TestCase):
         self.assertIs(self.writer.selection, full)
         self.writer.makeTextInfo.assert_called_with(self.position_all)
         self.assertEqual([args for args, _ in self.count_selection.call_args_list], [(12,), (12,)])
+
+    def test_ctrl_a_during_browse_load_keeps_native_selection_available_for_copy(self):
+        self.writer.toggle_mode()
+        read = self.worker.jobs.popleft()
+        gesture = KeyboardGesture("kb:control+a")
+
+        self.assertTrue(self.writer._check_pending_browse(gesture))
+        self.assertFalse(self.writer.select_all_in_browse())
+        callback, args = self.callbacks.popleft()
+        callback(*args)
+        read.completed((self.story, 4))
+
+        self.assertTrue(self.writer.passThrough)
+        self.count_selection.assert_not_called()
+
+    def test_queued_browse_ctrl_a_rechecks_mode_at_execution(self):
+        self._open_browse()
+        queued = self.writer.script_selectAll
+        self.writer.toggle_mode()
+        move = self.worker.jobs.popleft()
+        move.completed(True)
+        gesture = KeyboardGesture("kb:control+a")
+        self.writer.makeTextInfo = Mock()
+
+        queued(gesture)
+
+        self.writer.rootNVDAObject.appModule.script_officeSelectText.assert_called_once_with(gesture)
+        self.writer.makeTextInfo.assert_not_called()
+        self.count_selection.assert_not_called()
+
+    def test_queued_browse_ctrl_a_does_not_follow_focus_to_another_document(self):
+        self._open_browse()
+        self.focus.treeInterceptor = object()
+        self.writer.makeTextInfo = Mock()
+
+        self.writer.script_selectAll(KeyboardGesture("kb:control+a"))
+
+        self.writer.rootNVDAObject.appModule.script_officeSelectText.assert_not_called()
+        self.writer.makeTextInfo.assert_not_called()
+        self.count_selection.assert_not_called()
 
     def test_selection_overlay_wraps_only_a_native_document(self):
         native_document, selection_document = object(), object()
@@ -245,7 +287,7 @@ class WriterAsyncTests(unittest.TestCase):
         app = next(node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "AppModule")
         method = next(node for node in app.body if isinstance(node, ast.FunctionDef)
                       and node.name == "_check_text_selection_input")
-        scope = {"KeyboardInputGesture": KeyboardGesture}
+        scope = {"KeyboardInputGesture": KeyboardGesture, "COPY_TEXT_GESTURE": "kb:c+control"}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(APP_MODULE_SOURCE), "exec"), scope)
         check = scope[method.name]
         marker = object()

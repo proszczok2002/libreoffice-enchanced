@@ -1,7 +1,7 @@
-Novedades de la versión 1.1.13
+Novedades de la versión 1.1.14
 
-En el modo foco de Writer, NVDA anuncia en un solo mensaje el nivel y el texto del encabezado.
+En Writer, NVDA anuncia el número de caracteres seleccionados incluso si pulsa Ctrl+C justo después de Ctrl+A.
 
-Al pasar a otro párrafo con la flecha izquierda o derecha, NVDA lee el carácter en la nueva posición del cursor. Esto también se aplica al pasar por una línea en blanco.
+Ctrl+A actúa en el modo que está activo al ejecutarse la orden, también al cambiar entre el modo foco y el modo exploración.
 
-Se ha mejorado el anuncio del número de caracteres seleccionados tras pulsar Ctrl+A, incluso si el foco se desplaza dentro del documento o Writer tarda en notificar la selección.
+El recuento es más fiable cuando Writer tarda en notificar la selección o el foco se desplaza brevemente dentro del documento. El recuento alternativo puede incluir párrafos vacíos dentro de la selección.

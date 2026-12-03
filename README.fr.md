@@ -8,7 +8,7 @@ Cette extension NVDA permet de lire et de modifier des documents LibreOffice sou
 
 ## Installation
 
-La version 1.1.13 s’installe avec NVDA 2023.3 ou ultérieur. Les essais interactifs ont été réalisés avec NVDA 2026.3.1 et LibreOffice 26.8.3.1. L’extension prend en charge les installations MSI de LibreOffice et les distributions PortableApps dont l’environnement UNO intégré fonctionne.
+La version 1.1.14 s’installe avec NVDA 2023.3 ou ultérieur. Les essais interactifs ont été réalisés avec NVDA 2026.3.1 et LibreOffice 26.8.3.1. L’extension prend en charge les installations MSI de LibreOffice et les distributions PortableApps dont l’environnement UNO intégré fonctionne.
 
 Si vous utilisez déjà l’extension, choisissez **Outils → libreoffice enchanced → Mises à jour → Rechercher maintenant…** dans le menu de NVDA. Confirmez le téléchargement et redémarrez NVDA lorsqu’il vous le propose.
 
@@ -83,7 +83,7 @@ Un fil d’exécution en arrière-plan traite les commandes UNO pour préparer l
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.13.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.14.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

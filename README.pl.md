@@ -8,7 +8,7 @@ Dodatek NVDA do czytania i edycji w LibreOffice dla Windows. W Writerze zapewnia
 
 ## Instalacja
 
-Wersja 1.1.13 instaluje się od NVDA 2023.3. Próby interaktywne wykonano na NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatek obsługuje LibreOffice z instalatora MSI i wydania PortableApps z dołączonym, działającym UNO.
+Wersja 1.1.14 instaluje się od NVDA 2023.3. Próby interaktywne wykonano na NVDA 2026.3.1 i LibreOffice 26.8.3.1. Dodatek obsługuje LibreOffice z instalatora MSI i wydania PortableApps z dołączonym, działającym UNO.
 
 Jeśli dodatek jest już zainstalowany, w NVDA otwórz **Narzędzia → libreoffice enchanced → Aktualizacje → Sprawdź teraz…**. Potwierdź pobranie i uruchom ponownie NVDA, gdy pojawi się pytanie.
 
@@ -81,7 +81,7 @@ Naciśnij `NVDA+N` i wejdź w **Narzędzia → libreoffice enchanced**.
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.13.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.14.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

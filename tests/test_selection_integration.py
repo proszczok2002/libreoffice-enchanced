@@ -38,6 +38,8 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
             "_release_reported_writer_selection", "_report_writer_selection", "script_officeSelectText",
         }, {
             "core": SimpleNamespace(callLater=lambda *args: self.timers.append(args)),
+            "api": SimpleNamespace(getFocusObject=lambda: self.focus),
+            "WriterBrowseMode": type("WriterBrowseMode", (), {}),
             "speak_selection_count": self.spoken,
             "count_writer_selection": count_writer_selection,
             "STRUCTURAL_SELECTION": STRUCTURAL_SELECTION,
@@ -55,6 +57,8 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
             "log": Mock(),
         })["_complete"]
         self.app = type("AppModule", (), bindings)()
+        self.focus.appModule = self.app
+        self.focus.treeInterceptor = None
         self.app._text_selection = self.request
         self.app._reported_writer_selection = None
         self.app._view = object()
@@ -91,7 +95,7 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
 
         self.app._scan_writer_selection.assert_not_called()
         self.assertTrue(self.timers)
-        self.assertGreaterEqual(min(delay for delay, *_ in self.timers), 5000)
+        self.assertGreaterEqual(min(delay for delay, *_ in self.timers), 13000)
         self.complete(controller_with_ranges(Range("partial"), view_text="ab\r\ncd"))
         self.run_timer()
         self.spoken.assert_called_once_with(5)
@@ -108,7 +112,7 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
 
     def test_unavailable_uno_retries_before_starting_the_fallback_only_once(self):
         self.app._fetch_writer_selection(self.request)
-        for _attempt in range(2):
+        for _attempt in range(3):
             self.complete(Proxy(getSelection=lambda: None))
             self.app._scan_writer_selection.assert_not_called()
             self.assertEqual(len(self.timers), 2)
@@ -120,6 +124,24 @@ class WriterSelectionIntegrationTests(unittest.TestCase):
         self.app._scan_writer_selection.assert_called_once_with(self.request)
         self.spoken.assert_not_called()
         self.assertEqual(len(self.timers), 1)
+
+    def test_delayed_count_survives_focus_on_a_non_text_object_in_the_same_window(self):
+        self.app._fetch_writer_selection(self.request)
+        self.app._writer_selection_focus.return_value = None
+
+        self.complete(controller_with_ranges(Range("not the full selection"), view_text="ab\r\ncd"))
+
+        self.spoken.assert_called_once_with(5)
+        self.assertIsNone(self.app._text_selection)
+
+    def test_delayed_count_is_not_announced_after_focus_leaves_the_window(self):
+        self.app._fetch_writer_selection(self.request)
+        self.focus.windowHandle += 1
+
+        self.complete(controller_with_ranges(Range("previous Writer document"), view_text="previous"))
+
+        self.spoken.assert_not_called()
+        self.assertIsNone(self.app._text_selection)
 
     def test_table_selection_does_not_trigger_a_partial_text_count(self):
         self.app._fetch_writer_selection(self.request)

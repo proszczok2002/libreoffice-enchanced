@@ -1,7 +1,7 @@
-Nouveautés de la version 1.1.13
+Nouveautés de la version 1.1.14
 
-Dans Writer, en mode formulaire, NVDA annonce le niveau du titre et son texte dans le même message.
+Dans Writer, NVDA annonce le nombre de caractères sélectionnés même si vous appuyez sur Ctrl+C juste après Ctrl+A.
 
-Quand une flèche gauche ou droite déplace le curseur vers un autre paragraphe, NVDA lit le caractère à la nouvelle position. Cela fonctionne aussi lorsque le curseur franchit une ligne vide.
+Ctrl+A agit dans le mode actif au moment où la commande s’exécute, y compris lors du passage entre le mode formulaire et le mode navigation.
 
-L’annonce du nombre de caractères sélectionnés après Ctrl+A a été améliorée, y compris si le focus se déplace dans le document ou si Writer tarde à signaler la sélection.
+Le comptage est plus fiable lorsque Writer tarde à signaler la sélection ou que le focus se déplace brièvement dans le document. Le comptage de secours peut inclure les paragraphes vides à l’intérieur de la sélection.

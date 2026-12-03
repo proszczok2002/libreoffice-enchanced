@@ -150,12 +150,15 @@ def _full_selection_count(focus):
 def scan_writer_selection(focus):
     """Count a complete selection across Writer's accessible paragraphs."""
     count = count_selected_characters(selected_text(focus))
-    if not count:
+    empty_anchor = not count
+    if empty_anchor and focus.IAccessibleTextObject.nCharacters != 0:
         return None
-    linked = crossed_paragraph = False
+    linked = False
+    selected_directions = 0
     for direction in ("flowsFrom", "flowsTo"):
         paragraph = focus
         empty = 0
+        before = count
         while True:
             adjacent = getattr(paragraph, direction)
             if adjacent is None:
@@ -167,20 +170,29 @@ def scan_writer_selection(focus):
                 return None
             paragraph = adjacent
             yield
-            length = count_selected_characters(selected_text(paragraph))
+            length = (
+                _full_selection_count(paragraph)
+                if empty_anchor else count_selected_characters(selected_text(paragraph))
+            )
             if not length:
                 if paragraph.IAccessibleTextObject.nCharacters == 0:
                     empty += 1
                     continue
-                if empty:
+                if empty or empty_anchor:
                     return None
                 break
-            crossed_paragraph = True
             count += length + empty + 1
             empty = 0
+        if count > before:
+            selected_directions += 1
+    if empty_anchor:
+        # A blank gives us no selection range. Only include its separators
+        # when full text selections bracket it and both ends of the flow
+        # were reached without a gap.
+        return count if selected_directions == 2 else None
     # An isolated paragraph exposes the entire range. In a linked flow, one
     # visible selection on its own cannot distinguish a partial IA2 result.
-    return count if not linked or crossed_paragraph else None
+    return count if not linked or selected_directions else None
 
 
 def speak_selection_count(count):

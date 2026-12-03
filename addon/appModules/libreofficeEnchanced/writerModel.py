@@ -776,13 +776,26 @@ class WriterBrowseMode(StoryBrowseMode, SymphonyDocument):
     def script_shiftTab(self, gesture):
         self._quickNavScript(gesture, "link", "previous", _("No previous link"), readUnit=None)
 
-    @script(gesture="kb:control+a")
-    def script_selectAll(self, gesture):
-        if self.story is None or not allowed("writer", "textEditing"):
-            return super().script_selectAll(gesture)
+    def select_all_in_browse(self):
+        if (
+            self.passThrough or self.story is None or not self._has_focus()
+            or not allowed("writer", "textEditing")
+        ):
+            return False
         self.selection = self.makeTextInfo(textInfos.POSITION_ALL)
         # The virtual story ends with an artificial line separator.
         speak_selection_count(max(0, count_selected_characters(self.story.text) - 1))
+        return True
+
+    @script(gesture="kb:control+a")
+    def script_selectAll(self, gesture):
+        if self.select_all_in_browse() or not self._has_focus():
+            return
+        if self.passThrough:
+            # NVDA can queue this script while the document is still in browse mode.
+            self.rootNVDAObject.appModule.script_officeSelectText(gesture)
+        else:
+            return super().script_selectAll(gesture)
 
     @script(description=_("Reload the LibreOffice document in browse mode"), gesture="kb:NVDA+f5")
     def script_reload(self, gesture):

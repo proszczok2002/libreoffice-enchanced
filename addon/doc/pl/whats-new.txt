@@ -1,7 +1,7 @@
-Co nowego w wersji 1.1.13
+Co nowego w wersji 1.1.14
 
-W trybie fokusu Writera NVDA czyta poziom nagłówka i jego tekst w jednym komunikacie.
+W Writerze NVDA podaje liczbę zaznaczonych znaków także wtedy, gdy od razu po Ctrl+A naciśniesz Ctrl+C.
 
-Gdy lewa lub prawa strzałka przenosi kursor do innego akapitu, NVDA czyta znak w nowym miejscu. Dotyczy to także przejść przez pusty wiersz.
+Ctrl+A korzysta z trybu aktywnego w chwili wykonania skrótu. Dotyczy to również przejść między trybem fokusu i trybem przeglądania.
 
-Poprawiono podawanie liczby zaznaczonych znaków po Ctrl+A, także gdy fokus przechodzi w inne miejsce dokumentu lub Writer z opóźnieniem zgłasza zaznaczenie.
+Poprawiono liczenie, gdy Writer zgłasza zaznaczenie z opóźnieniem lub fokus chwilowo zmienia się w dokumencie. Liczenie awaryjne może uwzględnić puste akapity wewnątrz zaznaczenia.

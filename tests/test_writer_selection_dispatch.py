@@ -32,6 +32,13 @@ class WriterBrowseMode:
     def __init__(self, root, *, pass_through):
         self.rootNVDAObject = root
         self.passThrough = pass_through
+        self.select_all_in_browse = Mock(side_effect=lambda: not self.passThrough)
+
+
+class KeyboardGesture:
+    def __init__(self, identifier, *, modifier=False):
+        self.normalizedIdentifiers = (identifier,)
+        self.isModifier = modifier
 
 
 class NativeSofficeAppModule:
@@ -69,8 +76,10 @@ class WriterSelectionDispatchTests(unittest.TestCase):
             "DIRECTIONS": {},
             "SAY_ALL_OPTIONS": {},
             "CATEGORY": "LibreOffice",
+            "COPY_TEXT_GESTURE": "kb:c+control",
             "WriterEditingText": WriterEditingText,
             "WriterBrowseMode": WriterBrowseMode,
+            "KeyboardInputGesture": KeyboardGesture,
             "TextSelectionFeedback": WriterEditingText,
             "STRUCTURAL_SELECTION": object(),
             "selected_text": lambda focus: focus.selection,
@@ -145,6 +154,44 @@ class WriterSelectionDispatchTests(unittest.TestCase):
             callback == self.app._fetch_writer_selection
             for _, callback, *_ in (call[0] for call in self.call_later.call_args_list)
         ))
+
+    def test_first_discovery_of_writer_does_not_cancel_its_pending_count(self):
+        self.app.kind = self.app.writer_root = self.app.window = None
+        self.app.script_officeSelectText(SimpleNamespace(send=Mock()))
+        request, view = self.app._text_selection, self.app._view
+
+        self.gain_focus(self.focus)
+
+        self.assertEqual(self.app.kind, "writer")
+        self.assertIs(self.app._text_selection, request)
+        self.assertIs(self.app._view, view)
+
+    def test_one_copy_does_not_cancel_the_pending_character_count(self):
+        request = self.begin_writer_selection()
+
+        self.assertTrue(self.app._check_text_selection_input(KeyboardGesture("kb:c+control")))
+
+        self.assertIs(self.app._text_selection, request)
+        self.complete_uno_count(19871)
+        self.spoken.assert_called_once_with(19871)
+
+    def test_caret_movement_cancels_the_pending_count(self):
+        self.begin_writer_selection()
+
+        self.assertTrue(self.app._check_text_selection_input(KeyboardGesture("kb:rightArrow")))
+
+        self.assertIsNone(self.app._text_selection)
+
+    def test_queued_app_command_uses_browse_when_the_live_mode_changes(self):
+        gesture = SimpleNamespace(send=Mock())
+        command = self.app.getScript(gesture)
+        self.focus.treeInterceptor.passThrough = False
+
+        command(gesture)
+
+        self.focus.treeInterceptor.select_all_in_browse.assert_called_once_with()
+        gesture.send.assert_not_called()
+        self.assertIsNone(self.app._text_selection)
 
     def test_uncached_writer_title_also_identifies_a_paragraph_without_browse_mode(self):
         self.app.kind = self.app.writer_root = self.app.window = None

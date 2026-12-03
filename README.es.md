@@ -8,7 +8,7 @@ Este complemento de NVDA permite leer y editar documentos de LibreOffice en Wind
 
 ## Instalación
 
-La versión 1.1.13 se puede instalar con NVDA 2023.3 o posterior. Las pruebas interactivas se realizaron con NVDA 2026.3.1 y LibreOffice 26.8.3.1. El complemento admite las instalaciones MSI de LibreOffice y las distribuciones PortableApps que tengan un entorno UNO integrado operativo.
+La versión 1.1.14 se puede instalar con NVDA 2023.3 o posterior. Las pruebas interactivas se realizaron con NVDA 2026.3.1 y LibreOffice 26.8.3.1. El complemento admite las instalaciones MSI de LibreOffice y las distribuciones PortableApps que tengan un entorno UNO integrado operativo.
 
 Si ya tiene instalado el complemento, abra **Herramientas → libreoffice enchanced → Actualizaciones → Buscar ahora…** en el menú de NVDA. Confirme la descarga y reinicie NVDA cuando se le indique.
 
@@ -83,7 +83,7 @@ Las órdenes UNO se procesan en un hilo en segundo plano. Este se ocupa de prepa
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.13.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.14.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

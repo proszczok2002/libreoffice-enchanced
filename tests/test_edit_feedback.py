@@ -54,9 +54,18 @@ class Paragraph:
         self.flowsTo = None
 
     def makeTextInfo(self, position):
+        characters = self.IAccessibleTextObject.nCharacters
+        if position is POSITION_ALL:
+            return SimpleNamespace(isCollapsed=not characters)
         if position is not POSITION_SELECTION:
             raise AssertionError("Expected the accessible selection")
-        return SimpleNamespace(text=self.selection, isCollapsed=not self.selection)
+        return SimpleNamespace(
+            text=self.selection,
+            isCollapsed=not self.selection,
+            compareEndPoints=lambda whole, relation: (
+                len(self.selection) - characters if relation == "endToEnd" else 0
+            ),
+        )
 
 
 def connect(*paragraphs):
@@ -156,6 +165,42 @@ class WriterSelectionTests(unittest.TestCase):
         )
 
         self.assertEqual(self.scan(focus), 20)
+
+    def test_empty_focus_between_full_paragraphs_counts_all_separators(self):
+        focus = Paragraph()
+        connect(Paragraph("Alpha"), Paragraph(), focus, Paragraph(), Paragraph("Beta"))
+
+        self.assertEqual(self.scan(focus), 13)
+
+    def test_empty_focus_requires_selection_on_both_sides(self):
+        focus = Paragraph()
+        connect(focus, Paragraph("After"))
+
+        self.assertIsNone(self.scan(focus))
+
+    def test_empty_focus_cannot_prove_selection_with_an_unknown_edge(self):
+        focus = Paragraph()
+        connect(Paragraph(), Paragraph("Before"), focus, Paragraph("After"))
+
+        self.assertIsNone(self.scan(focus))
+
+    def test_empty_focus_cannot_prove_selection_with_an_unselected_paragraph(self):
+        focus = Paragraph()
+        connect(Paragraph("Before"), focus, Paragraph("After"), Paragraph(characters=8))
+
+        self.assertIsNone(self.scan(focus))
+
+    def test_empty_focus_cannot_accept_a_partial_range(self):
+        focus = Paragraph()
+        connect(Paragraph("Before"), focus, Paragraph("After", characters=8))
+
+        self.assertIsNone(self.scan(focus))
+
+    def test_non_empty_focus_with_no_selection_returns_no_count(self):
+        focus = Paragraph(characters=5)
+        connect(Paragraph("Before"), focus, Paragraph("After"))
+
+        self.assertIsNone(self.scan(focus))
 
     def test_no_estimate_if_only_first_of_linked_paragraphs_reports_selection(self):
         focus = Paragraph("Selected")

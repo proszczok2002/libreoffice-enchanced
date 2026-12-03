@@ -1,7 +1,7 @@
-Neuerungen in Version 1.1.13
+Neuerungen in Version 1.1.14
 
-Im Interaktionsmodus von Writer liest NVDA die Ebene und den Text einer Überschrift in einer Ansage vor.
+In Writer meldet NVDA die Anzahl markierter Zeichen auch dann, wenn Sie direkt nach Strg+A die Tastenkombination Strg+C drücken.
 
-Wenn der Cursor mit der Pfeiltaste nach links oder rechts in einen anderen Absatz wechselt, liest NVDA das Zeichen an der neuen Position vor. Das gilt auch beim Wechsel über eine Leerzeile.
+Strg+A verwendet den Modus, der bei Ausführung des Befehls aktiv ist. Das gilt auch beim Wechsel zwischen Interaktionsmodus und Lesemodus.
 
-Die Ansage der Anzahl markierter Zeichen nach Strg+A wurde verbessert. Das gilt auch, wenn der Fokus innerhalb des Dokuments wechselt oder Writer die Markierung verzögert meldet.
+Die Anzahl wird zuverlässiger ermittelt, wenn Writer die Markierung verzögert meldet oder sich der Fokus kurz innerhalb des Dokuments verschiebt. Die Ersatzzählung kann leere Absätze innerhalb der Markierung berücksichtigen.

@@ -38,6 +38,7 @@ from .writerSelection import STRUCTURAL_SELECTION, count_writer_selection
 
 
 CATEGORY = "libreoffice enchanced"
+COPY_TEXT_GESTURE = inputCore.normalizeGestureIdentifier("kb:control+c")
 SAY_ALL_OPTIONS = {"speakOnDemand": True} if "speakOnDemand" in signature(script).parameters else {}
 TITLE_KIND = re.compile(r"LibreOffice (Writer|Calc|Impress|Draw|Base|Math)\b", re.IGNORECASE)
 FRAME_CLASSES = ("SALFRAME", "SALSUBFRAME", "SALTMPSUBFRAME")
@@ -146,8 +147,16 @@ class AppModule(SofficeAppModule):
             self.kind = "impress"
         changed_view = previous != (self.window, self.kind, self.is_grid)
         if changed_view:
-            self._view = object()
-            self._text_selection = self._reported_writer_selection = None
+            old_window, old_kind, _was_grid = previous
+            # The first focus event can finish identifying a Writer window
+            # where the Ctrl+A command has already reached the editor.
+            identified_writer = (
+                self.kind == "writer" and old_kind is None and old_window in (None, self.window)
+                and self.text_selection_pending(self.window, include_reported=True)
+            )
+            if not identified_writer:
+                self._view = object()
+                self._text_selection = self._reported_writer_selection = None
             self._slide_read = None
         self._focus_request = object()
 
@@ -465,7 +474,10 @@ class AppModule(SofficeAppModule):
         core.callLater(25, finish)
 
     def _check_text_selection_input(self, gesture):
-        if isinstance(gesture, KeyboardInputGesture) and not gesture.isModifier:
+        if (
+            isinstance(gesture, KeyboardInputGesture) and not gesture.isModifier
+            and COPY_TEXT_GESTURE not in gesture.normalizedIdentifiers
+        ):
             self._text_selection = self._reported_writer_selection = None
         return True
 
@@ -504,6 +516,11 @@ class AppModule(SofficeAppModule):
 
     @script(gesture="kb:control+a")
     def script_officeSelectText(self, gesture):
+        current = api.getFocusObject()
+        if current is not None and current.appModule is self:
+            mode = current.treeInterceptor
+            if isinstance(mode, WriterBrowseMode) and mode.select_all_in_browse():
+                return
         focus = self._selection_feedback_focus()
         if focus is None:
             gesture.send()
@@ -562,8 +579,8 @@ class AppModule(SofficeAppModule):
             if self._text_selection is request:
                 # The native selection can still be collapsed while Writer is
                 # processing Ctrl+A. Recheck before relying on IA2.
-                if attempt < 2:
-                    core.callLater(65, self._fetch_writer_selection, request, attempt + 1)
+                if attempt < 3:
+                    core.callLater(65 * 2 ** attempt, self._fetch_writer_selection, request, attempt + 1)
                 else:
                     self._scan_writer_selection(request)
 
@@ -571,10 +588,11 @@ class AppModule(SofficeAppModule):
             if current():
                 self._report_writer_selection(request, None)
 
-        # A slow UNO reply can still cover more text than the visible IA2 flow.
-        # Use that flow for a count only after UNO reports that it is unavailable.
+        # Starting the private UNO bridge can take nine seconds before the
+        # first UNO query. Do not lose a complete result during a cold start.
+        # A slow reply can still cover more text than the visible IA2 flow.
         if not attempt:
-            core.callLater(5000, expire)
+            core.callLater(18000, expire)
         self.office_background.submit(read, current, completed)
 
     def _scan_writer_selection(self, request):
@@ -618,14 +636,24 @@ class AppModule(SofficeAppModule):
         if self._text_selection is not request:
             return
         try:
-            focus = self._writer_selection_focus()
-            if focus is None or focus.windowHandle != request[0]:
+            current = api.getFocusObject()
+            if current is None or current.appModule is not self or current.windowHandle != request[0]:
                 self._text_selection = None
                 return
+            mode = current.treeInterceptor
+            if isinstance(mode, WriterBrowseMode) and not mode.passThrough:
+                self._text_selection = None
+                return
+            # UNO validated the selected text and window. The accessible focus
+            # can still be on a cell or the document while Writer settles.
             if count is not None and count > 0:
                 self._announce_selection_count(request, count)
                 return
-
+            focus = self._writer_selection_focus()
+            if focus is None:
+                if count is None:
+                    self._text_selection = None
+                return
             local = selected_text(focus)
             if count == 0:
                 if not local and focus.IAccessibleTextObject.nCharacters == 0 and not (focus.flowsFrom or focus.flowsTo):

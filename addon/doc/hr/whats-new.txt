@@ -1,7 +1,7 @@
-Novosti u verziji 1.1.13
+Novosti u verziji 1.1.14
 
-U modusu fokusa u Writeru NVDA odjednom čita razinu i tekst naslova.
+U Writeru NVDA izgovara broj označenih znakova i ako odmah nakon Ctrl+A pritisnete Ctrl+C.
 
-Kad se kursor strelicom ulijevo ili udesno premjesti u drugi odlomak, NVDA čita znak na novom položaju. To vrijedi i pri prelasku preko praznog retka.
+Ctrl+A radi u modusu koji je aktivan u trenutku izvršavanja naredbe, čak i pri prelasku između modusa fokusa i modusa pregleda.
 
-Poboljšana je najava broja označenih znakova nakon pritiska prečaca Ctrl+A, uključujući slučajeve kad se fokus premjesti unutar dokumenta ili Writer s odgodom prijavi označeni tekst.
+Brojanje je pouzdanije kad Writer s odgodom prijavi označeni tekst ili se fokus nakratko premjesti unutar dokumenta. Pomoćno brojanje može obuhvatiti prazne odlomke unutar označenog teksta.

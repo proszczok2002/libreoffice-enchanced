@@ -1,5 +1,19 @@
 # Zmiany / Changelog
 
+## 1.1.14
+
+### English
+
+- In Writer, NVDA announces the number of selected characters even when you press Ctrl+C immediately after Ctrl+A.
+- Ctrl+A uses the mode that is active when the command runs. This also applies when switching between focus and browse mode.
+- Counting is more reliable when Writer delivers selection information late or when focus briefly moves within the document. Fallback counting can include empty paragraphs within the selection.
+
+### Polski
+
+- W Writerze NVDA podaje liczbę zaznaczonych znaków także wtedy, gdy od razu po Ctrl+A naciśniesz Ctrl+C.
+- Ctrl+A korzysta z trybu aktywnego w chwili wykonania skrótu. Dotyczy to również przejść między trybem fokusu i trybem przeglądania.
+- Poprawiono liczenie, gdy Writer zgłasza zaznaczenie z opóźnieniem lub fokus chwilowo zmienia się w dokumencie. Liczenie awaryjne może uwzględnić puste akapity wewnątrz zaznaczenia.
+
 ## 1.1.13
 
 ### English
