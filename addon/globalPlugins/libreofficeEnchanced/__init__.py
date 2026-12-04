@@ -38,7 +38,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             inputCore.decide_executeGesture.register(self._observe_formatting)
 
         self._updater = self._tools_menu = self._news_timer = None
-        if not globalVars.appArgs.secure and not config.isAppX:
+        if not globalVars.appArgs.secure and not getattr(config, "isAppX", False):
             addon = addonHandler.getCodeAddon()
             self._updater = Updater(addon)
             news = ReleaseNotes(addon)
