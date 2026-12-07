@@ -1,7 +1,7 @@
-Co nowego w wersji 1.1.14
+Co nowego w wersji 1.1.15
 
-W Writerze NVDA podaje liczbę zaznaczonych znaków także wtedy, gdy od razu po Ctrl+A naciśniesz Ctrl+C.
+Naprawiono błąd uruchamiania dodatku na kompilacjach NVDA alpha, w których usunięto config.isAppX.
 
-Ctrl+A korzysta z trybu aktywnego w chwili wykonania skrótu. Dotyczy to również przejść między trybem fokusu i trybem przeglądania.
+Automatyczne aktualizacje są nadal wyłączone w trybie bezpiecznym oraz w starszych wydaniach NVDA w formacie AppX. Minimalna wersja NVDA to nadal 2023.3.
 
-Poprawiono liczenie, gdy Writer zgłasza zaznaczenie z opóźnieniem lub fokus chwilowo zmienia się w dokumencie. Liczenie awaryjne może uwzględnić puste akapity wewnątrz zaznaczenia.
+Dziękujemy serrebidev za poprawkę.

@@ -1,7 +1,7 @@
-What's new in version 1.1.14
+What's new in version 1.1.15
 
-In Writer, NVDA announces the number of selected characters even when you press Ctrl+C immediately after Ctrl+A.
+Fixed a startup error on NVDA alpha builds that no longer provide config.isAppX.
 
-Ctrl+A uses the mode that is active when the command runs. This also applies when switching between focus and browse mode.
+Automatic updates remain disabled in secure mode and in older AppX versions of NVDA. The minimum NVDA version remains 2023.3.
 
-Counting is more reliable when Writer delivers selection information late or when focus briefly moves within the document. Fallback counting can include empty paragraphs within the selection.
+Thanks to serrebidev for the fix.

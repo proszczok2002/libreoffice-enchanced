@@ -1,5 +1,19 @@
 # Zmiany / Changelog
 
+## 1.1.15
+
+### English
+
+- Fixed a startup error on NVDA alpha builds that no longer provide `config.isAppX`.
+- Automatic updates remain disabled in secure mode and in older AppX versions of NVDA. The minimum NVDA version remains 2023.3.
+- Thanks to [serrebidev](https://github.com/proszczok2002/libreoffice-enchanced/pull/1) for the fix.
+
+### Polski
+
+- Naprawiono błąd uruchamiania dodatku na kompilacjach NVDA alpha, w których usunięto `config.isAppX`.
+- Automatyczne aktualizacje są nadal wyłączone w trybie bezpiecznym oraz w starszych wydaniach NVDA w formacie AppX. Minimalna wersja NVDA to nadal 2023.3.
+- Dziękujemy [serrebidev](https://github.com/proszczok2002/libreoffice-enchanced/pull/1) za poprawkę.
+
 ## 1.1.14
 
 ### English

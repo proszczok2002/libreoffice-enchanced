@@ -8,7 +8,7 @@
 
 ## Установка
 
-Версия 1.1.14 совместима с NVDA 2023.3 и более поздними версиями. Интерактивные проверки проводились с NVDA 2026.3.1 и LibreOffice 26.8.3.1. Поддерживаются установки LibreOffice из пакета MSI и переносные сборки PortableApps с работающей встроенной поддержкой UNO.
+Версия 1.1.15 совместима с NVDA 2023.3 и более поздними версиями. Интерактивные проверки проводились с NVDA 2026.3.1 и LibreOffice 26.8.3.1. Поддерживаются установки LibreOffice из пакета MSI и переносные сборки PortableApps с работающей встроенной поддержкой UNO.
 
 Если дополнение уже установлено, откройте меню NVDA и выберите **Инструменты → libreoffice enchanced → Обновления → Проверить сейчас…**. Подтвердите загрузку и перезапустите NVDA, когда появится запрос.
 
@@ -83,7 +83,7 @@
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.14.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.15.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 

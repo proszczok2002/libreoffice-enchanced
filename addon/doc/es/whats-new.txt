@@ -1,7 +1,7 @@
-Novedades de la versión 1.1.14
+Novedades de la versión 1.1.15
 
-En Writer, NVDA anuncia el número de caracteres seleccionados incluso si pulsa Ctrl+C justo después de Ctrl+A.
+Se corrigió un error al iniciar el complemento en las versiones alfa de NVDA que ya no incluyen config.isAppX.
 
-Ctrl+A actúa en el modo que está activo al ejecutarse la orden, también al cambiar entre el modo foco y el modo exploración.
+Las actualizaciones automáticas siguen desactivadas en el modo seguro y en las versiones antiguas de NVDA en formato AppX. La versión mínima de NVDA sigue siendo la 2023.3.
 
-El recuento es más fiable cuando Writer tarda en notificar la selección o el foco se desplaza brevemente dentro del documento. El recuento alternativo puede incluir párrafos vacíos dentro de la selección.
+Gracias a serrebidev por la corrección.

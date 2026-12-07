@@ -1,7 +1,7 @@
-Novosti u verziji 1.1.14
+Novosti u verziji 1.1.15
 
-U Writeru NVDA izgovara broj označenih znakova i ako odmah nakon Ctrl+A pritisnete Ctrl+C.
+Ispravljena je pogreška pri pokretanju dodatka u alfa izdanjima NVDA u kojima je uklonjen config.isAppX.
 
-Ctrl+A radi u modusu koji je aktivan u trenutku izvršavanja naredbe, čak i pri prelasku između modusa fokusa i modusa pregleda.
+Automatska ažuriranja i dalje su isključena u sigurnom načinu rada i u starijim AppX izdanjima NVDA. Minimalna je verzija i dalje NVDA 2023.3.
 
-Brojanje je pouzdanije kad Writer s odgodom prijavi označeni tekst ili se fokus nakratko premjesti unutar dokumenta. Pomoćno brojanje može obuhvatiti prazne odlomke unutar označenog teksta.
+Zahvaljujemo korisniku serrebidev na ispravku.

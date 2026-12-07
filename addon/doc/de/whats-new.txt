@@ -1,7 +1,7 @@
-Neuerungen in Version 1.1.14
+Neuerungen in Version 1.1.15
 
-In Writer meldet NVDA die Anzahl markierter Zeichen auch dann, wenn Sie direkt nach Strg+A die Tastenkombination Strg+C drücken.
+Ein Startfehler in Alpha-Versionen von NVDA ohne config.isAppX wurde behoben.
 
-Strg+A verwendet den Modus, der bei Ausführung des Befehls aktiv ist. Das gilt auch beim Wechsel zwischen Interaktionsmodus und Lesemodus.
+Automatische Updates bleiben im sicheren Modus und in älteren AppX-Versionen von NVDA deaktiviert. Die Mindestversion bleibt NVDA 2023.3.
 
-Die Anzahl wird zuverlässiger ermittelt, wenn Writer die Markierung verzögert meldet oder sich der Fokus kurz innerhalb des Dokuments verschiebt. Die Ersatzzählung kann leere Absätze innerhalb der Markierung berücksichtigen.
+Vielen Dank an serrebidev für die Korrektur.

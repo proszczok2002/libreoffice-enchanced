@@ -8,7 +8,7 @@ Mit dieser NVDA-Erweiterung können Sie unter Windows in LibreOffice lesen und T
 
 ## Installation
 
-Version 1.1.14 lässt sich mit NVDA ab Version 2023.3 installieren. Die bisherigen interaktiven Tests erfolgten mit NVDA 2026.3.1 und LibreOffice 26.8.3.1. Unterstützt werden MSI-Installationen von LibreOffice und PortableApps-Ausgaben mit funktionsfähiger, mitgelieferter UNO-Unterstützung.
+Version 1.1.15 lässt sich mit NVDA ab Version 2023.3 installieren. Die bisherigen interaktiven Tests erfolgten mit NVDA 2026.3.1 und LibreOffice 26.8.3.1. Unterstützt werden MSI-Installationen von LibreOffice und PortableApps-Ausgaben mit funktionsfähiger, mitgelieferter UNO-Unterstützung.
 
 Wenn die Erweiterung bereits installiert ist, wählen Sie im NVDA-Menü **Werkzeuge → libreoffice enchanced → Updates → Jetzt prüfen…**. Bestätigen Sie den Download. Starten Sie NVDA neu, sobald Sie dazu aufgefordert werden.
 
@@ -83,7 +83,7 @@ Ein Hintergrundthread verarbeitet die UNO-Befehle zur Vorbereitung von Writer-Do
 
 ```powershell
 python -X utf8 -B tools/build.py
-python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.14.nvda-addon
+python -X utf8 -B tools/check_localization.py dist/libreoffice-enchanced-1.1.15.nvda-addon
 python -X utf8 -B -m unittest discover -s tests
 ```
 
